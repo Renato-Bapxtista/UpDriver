@@ -1,6 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">UpDrive</string>
-    <string name="app_title">UpDriver</string>
-    <string name="app_slogan">Mais controle, mais lucro</string>
-    <string name="loading_dots">&#8230;</string>
+    <string name="app_name">UpDriver</string>
+    <string name="shift_channel">Turno em andamento</string>
+    <string name="shift_notification_title">UpDriver — turno ativo</string>
+    <string name="offer_capture_desc">Lê a tela de oferta da Uber, 99 e inDrive para listar as viagens ofertadas durante o turno. Quando a oferta não expõe texto, o UpDriver captura a tela e lê os valores por OCR no próprio aparelho. A captura só acontece com turno aberto e nenhum dado sai deste aparelho.</string>
 </resources>
