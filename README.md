@@ -11,14 +11,17 @@ A plataforma permite o acompanhamento em tempo real do desempenho financeiro, au
 ## ✨ Principais Funcionalidades
 
 - **Gestão de Perfil:** Cadastro de usuários e múltiplos veículos.
+- **Turno de trabalho:** início e fim de jornada com km acumulados por GPS, tempo online, em viagem e pausado, e odômetro conferido no fechamento.
+- **Ofertas da plataforma:** leitura da oferta que aparece na tela do Uber/99/inDrive, com semáforo de aceite (R$/km, R$/h e lucro da corrida) antes de você decidir.
 - **Controle Operacional:** Registro de odômetro e abastecimentos.
-- **Gestão Financeira:** Registro de despesas operacionais, financiamentos e aluguéis.
+- **Gestão Financeira:** Registro de despesas operacionais, financiamentos e aluguéis, com o custo fixo do veículo dividido entre os motoristas que o usam e desconto das folgas semanais.
 - **Inteligência de Dados:** 
     - Dashboard financeiro em tempo real.
     - Relatórios gerenciais e histórico de movimentações.
     - Indicadores de lucro líquido.
     - Análise de custos por quilômetro (km) e por período.
 - **Metas:** Controle e acompanhamento de metas financeiras.
+- **Dados:** backup em JSON exportável e sincronização entre dois celulares pela rede local. Nada é enviado para servidores.
 
 ## 📊 Indicadores Calculados
 
@@ -31,11 +34,14 @@ O UpDriver automatiza o cálculo de métricas essenciais:
 
 ## 🛠️ Tecnologias
 
-- **Mobile:** Flutter (Android & iOS).
-- **Backend:** API REST.
-- **Banco de Dados:** Relacional.
-- **Infraestrutura:** Hospedagem em nuvem com sincronização em tempo real.
-- **Segurança:** Autenticação segura de usuários.
+- **Mobile:** Kotlin + Jetpack Compose (Android, `minSdk 26` / `target 35`). App nativo, sem Flutter nem iOS.
+- **Backend:** nenhum servidor. Não há API REST nem serviço em nuvem; o app funciona 100% offline.
+- **Sincronização:** servidor Ktor embutido na própria rede local (Wi-Fi), para passar dados entre dois celulares do mesmo motorista.
+- **Banco de Dados:** relacional local — Room/SQLite no aparelho, com migrações manuais versionadas.
+- **Km da jornada:** GPS do aparelho (FusedLocation) acumulado por etapa — sem viagem, indo buscar, em viagem.
+- **Captura de ofertas:** AccessibilityService + OCR on-device (ML Kit Text Recognition). As ofertas e as imagens lidas ficam somente no aparelho e são apagadas depois de 7 dias.
+- **Autenticação:** cadastro e login locais, com senha guardada como hash + salt no banco do aparelho. Não há autenticação de servidor — os dados não saem do dispositivo.
+- **Mapa:** osmdroid (tiles OpenStreetMap) para desenhar a rota do turno.
 
 ## 🎯 Público-Alvo
 
