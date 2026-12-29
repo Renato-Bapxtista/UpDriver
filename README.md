@@ -40,7 +40,7 @@ O UpDriver automatiza o cálculo de métricas essenciais:
 - **Banco de Dados:** relacional local — Room/SQLite no aparelho, com migrações manuais versionadas.
 - **Km da jornada:** GPS do aparelho (FusedLocation) acumulado por etapa — sem viagem, indo buscar, em viagem.
 - **Captura de ofertas:** AccessibilityService + OCR on-device (ML Kit Text Recognition). As ofertas e as imagens lidas ficam somente no aparelho e são apagadas depois de 7 dias.
-- **Autenticação:** cadastro e login locais, com senha guardada como hash + salt no banco do aparelho. Não há autenticação de servidor — os dados não saem do dispositivo.
+- **Autenticação:** cadastro e login locais. A senha vira PBKDF2-HMAC-SHA256 com 210 000 iterações e salt aleatório por conta; a conferência é em tempo constante e o custo do cálculo roda fora da thread de interface. Contas criadas em versões anteriores continuam entrando e são reescritas em PBKDF2 no primeiro login correto. Não há autenticação de servidor — os dados não saem do dispositivo.
 - **Mapa:** osmdroid (tiles OpenStreetMap) para desenhar a rota do turno.
 
 ## 🎯 Público-Alvo

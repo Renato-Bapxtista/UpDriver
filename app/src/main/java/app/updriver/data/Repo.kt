@@ -775,13 +775,21 @@ class Repo(private val db: AppDatabase, val device: String = "") {
     suspend fun userByEmail(email: String): User? = db.users().byEmail(email.trim())
     suspend fun userByGid(gid: String): User? = db.users().byGid(gid)
 
+    // PBKDF2 custa centenas de milissegundos: nenhum dos dois pode rodar na main thread
+    // de viewModelScope, senão a tela congela no login.
+    private suspend fun deriveHash(password: String, salt: String): String =
+        withContext(Dispatchers.Default) { Auth.hash(password, salt) }
+
+    private suspend fun checkPassword(password: String, salt: String, stored: String): Boolean =
+        withContext(Dispatchers.Default) { Auth.verify(password, salt, stored) }
+
     suspend fun createUser(name: String, email: String, city: String, phone: String, password: String): User? {
         val normalized = email.trim().lowercase()
         if (db.users().byEmail(normalized) != null) return null
         val salt = Auth.newSalt()
         val u = User(
             name = name.trim(), email = normalized, phone = phone.trim(), city = city.trim(),
-            passHash = Auth.hash(password, salt), salt = salt
+            passHash = deriveHash(password, salt), salt = salt
         )
         val id = db.users().insert(u.copy(gid = u.gid.ifEmpty { newGid() }))
         journal("users", id, "upsert")
@@ -790,7 +798,15 @@ class Repo(private val db: AppDatabase, val device: String = "") {
 
     suspend fun authenticate(email: String, password: String): User? {
         val u = db.users().byEmail(email.trim()) ?: return null
-        return if (Auth.verify(password, u.salt, u.passHash)) u else null
+        if (!checkPassword(password, u.salt, u.passHash)) return null
+        if (Auth.isLegacy(u.passHash)) {
+            val salt = Auth.newSalt()
+            val upgraded = u.copy(salt = salt, passHash = deriveHash(password, salt))
+            db.users().update(upgraded)
+            journal("users", upgraded.id, "upsert")
+            return upgraded
+        }
+        return u
     }
 
     suspend fun updateUser(u: User) {
@@ -890,7 +906,7 @@ class Repo(private val db: AppDatabase, val device: String = "") {
             User(
                 name = legacy.userName, email = legacy.userEmail.trim().lowercase(),
                 phone = legacy.userPhone, city = legacy.userCity,
-                passHash = Auth.hash("demo123", salt), salt = salt, goalDaily = legacy.goalDaily
+                passHash = deriveHash("demo123", salt), salt = salt, goalDaily = legacy.goalDaily
             )
         )
         val lv = legacy.vehicle
@@ -922,7 +938,7 @@ class Repo(private val db: AppDatabase, val device: String = "") {
                 gid = DEMO_USER_GID,
                 name = "Carlos Silva", email = "carlos.silva@email.com",
                 phone = "(11) 98765-4321", city = "São Paulo, SP",
-                passHash = Auth.hash("demo123", salt), salt = salt, goalDaily = 600.0
+                passHash = deriveHash("demo123", salt), salt = salt, goalDaily = 600.0
             )
         )
         val vehicleId = db.vehicles().insert(
@@ -1188,7 +1204,7 @@ class Repo(private val db: AppDatabase, val device: String = "") {
                 val uid = db.users().insert(
                     User(
                         name = "Conta importada", email = "importado@updriver.app",
-                        passHash = Auth.hash("demo123", salt), salt = salt
+                        passHash = deriveHash("demo123", salt), salt = salt
                     )
                 )
                 userIdMap[0] = uid
