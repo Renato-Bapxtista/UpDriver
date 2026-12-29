@@ -21,7 +21,7 @@ A plataforma permite o acompanhamento em tempo real do desempenho financeiro, au
     - Indicadores de lucro líquido.
     - Análise de custos por quilômetro (km) e por período.
 - **Metas:** Controle e acompanhamento de metas financeiras.
-- **Dados:** backup em JSON exportável e sincronização entre dois celulares pela rede local. Nada é enviado para servidores.
+- **Dados:** backup em JSON exportável e sincronização entre dois celulares pela rede local, protegida por código de pareamento. Nada é enviado para servidores.
 
 ## 📊 Indicadores Calculados
 
@@ -36,7 +36,7 @@ O UpDriver automatiza o cálculo de métricas essenciais:
 
 - **Mobile:** Kotlin + Jetpack Compose (Android, `minSdk 26` / `target 35`). App nativo, sem Flutter nem iOS.
 - **Backend:** nenhum servidor. Não há API REST nem serviço em nuvem; o app funciona 100% offline.
-- **Sincronização:** servidor Ktor embutido na própria rede local (Wi-Fi), para passar dados entre dois celulares do mesmo motorista.
+- **Sincronização:** servidor Ktor embutido na rede local (Wi-Fi), para passar dados entre dois celulares do mesmo motorista. O servidor só fica de pé enquanto a tela *Sincronizar aparelhos* está aberta e visível; o pareamento usa um código de 16 caracteres hexadecimais gerado por `SecureRandom`, a comparação é em tempo constante e oito tentativas erradas a partir do mesmo endereço bloqueiam o dispositivo por 15 minutos. Não há TLS — o tráfego é restrito à LAN.
 - **Banco de Dados:** relacional local — Room/SQLite no aparelho, com migrações manuais versionadas.
 - **Km da jornada:** GPS do aparelho (FusedLocation) acumulado por etapa — sem viagem, indo buscar, em viagem.
 - **Captura de ofertas:** AccessibilityService + OCR on-device (ML Kit Text Recognition). As ofertas e as imagens lidas ficam somente no aparelho e são apagadas depois de 7 dias.

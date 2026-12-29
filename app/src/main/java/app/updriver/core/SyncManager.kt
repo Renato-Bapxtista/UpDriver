@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
+import app.updriver.data.PairCode
 import app.updriver.data.Prefs
 import app.updriver.data.Repo
 import app.updriver.data.RoutePoint
@@ -18,15 +19,17 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.call
 import io.ktor.server.cio.CIO as ServerCIO
 import io.ktor.server.engine.embeddedServer
-import io.ktor.server.application.call
 import io.ktor.server.request.receiveText
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,8 +48,13 @@ interface SyncUi {
     val peers: StateFlow<List<Peer>>
     val status: StateFlow<String>
     val pairingCode: String
+    val accepting: Boolean
+    val keyRotated: Boolean
     fun startServer()
     fun stopServer()
+    fun setAccepting(on: Boolean)
+    fun normalizeCode(raw: String): String?
+    fun ackKeyRotation()
     fun startDiscovery()
     fun stopDiscovery()
     fun addManualPeer(host: String, port: Int, key: String, name: String)
@@ -64,6 +72,9 @@ class SyncManager(
     private val wifi = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
     private var multicastLock: WifiManager.MulticastLock? = null
     private var server: io.ktor.server.engine.ApplicationEngine? = null
+    private var serverWanted = false
+    private val authLock = Any()
+    private val attempts = HashMap<String, MutableList<Long>>()
     private var registration: NsdManager.RegistrationListener? = null
     private var discovery: NsdManager.DiscoveryListener? = null
 
@@ -86,26 +97,35 @@ class SyncManager(
         const val PORT = 8765
         const val PAGE = 1000
         const val SERVICE_TYPE = "_updriver._tcp."
+        const val MAX_FAILS = 8
+        const val BLOCK_MS = 15 * 60_000L
         val APPLY_ORDER = listOf("users", "vehicles", "vehicle_drivers", "shifts", "expenses", "maintenance", "rides", "points")
     }
 
+    override val accepting: Boolean get() = prefs.syncServerAllowed
+    override val keyRotated: Boolean get() = prefs.syncKeyRotated
+
+    override fun ackKeyRotation() { prefs.syncKeyRotated = false }
+
+    override fun normalizeCode(raw: String): String? = PairCode.normalize(raw)
+
+    override fun setAccepting(on: Boolean) {
+        prefs.syncServerAllowed = on
+        if (on) startServer() else stopServer()
+    }
+
     override fun startServer() {
+        if (!prefs.syncServerAllowed) { _status.value = "Ative \"aceitar conexões\" para abrir o servidor"; return }
+        serverWanted = true
         if (server != null) return
         scope.launch {
             runCatching {
                 val s = embeddedServer(ServerCIO, port = PORT, host = "0.0.0.0") {
                     routing {
-                        get("/hello") {
-                            call.respondText(
-                                JSONObject().put("device", prefs.deviceId).put("name", android.os.Build.MODEL).toString(),
-                                ContentType.Application.Json
-                            )
-                        }
+                        // /hello existia aberto e devolvia deviceId + modelo a qualquer dispositivo da rede;
+                        // nenhum fluxo do app chama esse endpoint, então ele foi removido.
                         get("/changes") {
-                            if (!authorized(call.request.headers["X-Up-Key"])) {
-                                call.respondText("{}", ContentType.Application.Json, HttpStatusCode.Unauthorized)
-                                return@get
-                            }
+                            if (!guard(call)) return@get
                             try {
                                 val from = call.request.queryParameters["device"] ?: ""
                                 val requested = call.request.queryParameters["since"]?.toLongOrNull() ?: 0L
@@ -128,10 +148,7 @@ class SyncManager(
                             }
                         }
                         post("/push") {
-                            if (!authorized(call.request.headers["X-Up-Key"])) {
-                                call.respondText("{}", ContentType.Application.Json, HttpStatusCode.Unauthorized)
-                                return@post
-                            }
+                            if (!guard(call)) return@post
                             try {
                                 val j = JSONObject(call.receiveText())
                                 val from = j.getString("device")
@@ -158,10 +175,7 @@ class SyncManager(
                             }
                         }
                         get("/route") {
-                            if (!authorized(call.request.headers["X-Up-Key"])) {
-                                call.respondText("{}", ContentType.Application.Json, HttpStatusCode.Unauthorized)
-                                return@get
-                            }
+                            if (!guard(call)) return@get
                             try {
                                 val gid = call.request.queryParameters["shiftGid"] ?: ""
                                 call.respondText(
@@ -176,10 +190,7 @@ class SyncManager(
                             }
                         }
                         post("/route") {
-                            if (!authorized(call.request.headers["X-Up-Key"])) {
-                                call.respondText("{}", ContentType.Application.Json, HttpStatusCode.Unauthorized)
-                                return@post
-                            }
+                            if (!guard(call)) return@post
                             try {
                                 val j = JSONObject(call.receiveText())
                                 val ok = repo.replaceRoute(j.getString("shiftGid"), pointsFrom(j.getJSONArray("points")))
@@ -194,6 +205,8 @@ class SyncManager(
                     }
                 }
                 s.start(wait = false)
+                // A tela pode ter saído do composition enquanto o servidor subia: sem isso a porta ficaria aberta.
+                if (!serverWanted) { runCatching { s.stop(0, 0) }; return@launch }
                 server = s
                 _serverOn.value = true
                 advertise()
@@ -203,17 +216,59 @@ class SyncManager(
     }
 
     override fun stopServer() {
+        serverWanted = false
         scope.launch {
             runCatching { registration?.let { nsd.unregisterService(it) } }
             registration = null
             runCatching { server?.stop(500, 1000) }
             server = null
+            synchronized(authLock) { attempts.clear() }
             _serverOn.value = false
             _status.value = "Servidor parado"
         }
     }
 
-    private fun authorized(key: String?): Boolean = key != null && key == prefs.syncKey
+    private fun authorized(key: String?): Boolean =
+        key != null && java.security.MessageDigest.isEqual(
+            key.toByteArray(Charsets.UTF_8), prefs.syncKey.toByteArray(Charsets.UTF_8)
+        )
+
+    // Porta aberta em 0.0.0.0 sem TLS: um código errado não pode ser tentado à vontade.
+    // Oito erros por endereço em 15 min fecham o servidor para aquele IP, e cada erro custa 300 ms.
+    private enum class Verdict { OK, BAD, BLOCKED }
+
+    private suspend fun guard(call: ApplicationCall): Boolean {
+        val host = runCatching { call.request.local.remoteHost }.getOrDefault("unknown")
+        val now = System.currentTimeMillis()
+        val verdict = synchronized(authLock) {
+            val hits = (attempts[host] ?: emptyList()).filter { now - it < BLOCK_MS }
+            when {
+                hits.size >= MAX_FAILS -> Verdict.BLOCKED
+                authorized(call.request.headers["X-Up-Key"]) -> { attempts.remove(host); Verdict.OK }
+                else -> {
+                    val list = hits.toMutableList(); list.add(now)
+                    attempts[host] = list
+                    if (attempts.size > 64) attempts.keys.toList().forEach { k ->
+                        if ((attempts[k] ?: emptyList()).any { now - it < BLOCK_MS }) return@forEach
+                        attempts.remove(k)
+                    }
+                    Verdict.BAD
+                }
+            }
+        }
+        when (verdict) {
+            Verdict.OK -> return true
+            Verdict.BAD -> {
+                delay(300)
+                call.respondText("{}", ContentType.Application.Json, HttpStatusCode.Unauthorized)
+            }
+            Verdict.BLOCKED -> call.respondText(
+                JSONObject().put("error", "Muitas tentativas de código: bloqueado por 15 minutos").toString(),
+                ContentType.Application.Json, HttpStatusCode.TooManyRequests
+            )
+        }
+        return false
+    }
 
     private fun serverError(body: String, code: Int): String =
         runCatching { JSONObject(body).getString("error") }.getOrNull() ?: "HTTP $code no outro aparelho"

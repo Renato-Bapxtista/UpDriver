@@ -107,9 +107,15 @@ class PreviewVm(
         override val serverOn = MutableStateFlow(true)
         override val peers = MutableStateFlow(listOf(Peer("192.168.0.12", 4567, "Celular da Ana", true)))
         override val status = MutableStateFlow("Servidor ativo · aguardando aparelhos")
-        override val pairingCode = "AB12-CD34"
+        override val pairingCode = "7F2A-9C41-B08D-5E63"
+        override val accepting = true
+        override val keyRotated = false
         override fun startServer() {}
         override fun stopServer() {}
+        override fun setAccepting(on: Boolean) {}
+        override fun normalizeCode(raw: String): String? =
+            raw.uppercase().filter { it in "0123456789ABCDEF" }.let { if (it.length == 16) it.chunked(4).joinToString("-") else null }
+        override fun ackKeyRotation() {}
         override fun startDiscovery() {}
         override fun stopDiscovery() {}
         override fun addManualPeer(host: String, port: Int, key: String, name: String) {}

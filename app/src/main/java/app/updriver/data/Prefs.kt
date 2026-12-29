@@ -51,12 +51,28 @@ class Prefs(context: Context) {
     val deviceId: String = sp.getString("deviceId", null)
         ?: java.util.UUID.randomUUID().toString().also { sp.edit().putString("deviceId", it).apply() }
 
-    val syncKey: String = sp.getString("syncKey", null) ?: run {
-        val raw = java.util.UUID.randomUUID().toString().replace("-", "").uppercase()
-        val code = raw.substring(0, 4) + "-" + raw.substring(4, 8)
-        sp.edit().putString("syncKey", code).apply()
-        code
+    val syncKey: String = run {
+        val stored = sp.getString("syncKey", null)
+        if (PairCode.isStrong(stored)) stored!!
+        else {
+            val fresh = PairCode.new()
+            sp.edit().putString("syncKey", fresh).apply()
+            if (stored != null) {
+                // Instalações antigas ficam com códigos trocados: os pareamentos salvos não valem mais.
+                sp.edit().remove("peerKeys").remove("peerCursors").putBoolean("syncKeyRotated", true).apply()
+            }
+            fresh
+        }
     }
+
+    var syncKeyRotated: Boolean
+        get() = sp.getBoolean("syncKeyRotated", false)
+        set(v) { sp.edit().putBoolean("syncKeyRotated", v).apply() }
+
+    // Aceitar conexões é uma escolha persistida, mas o servidor só sobe com a tela de Sync aberta.
+    var syncServerAllowed: Boolean
+        get() = sp.getBoolean("syncServerAllowed", false)
+        set(v) { sp.edit().putBoolean("syncServerAllowed", v).apply() }
 
     fun longMap(key: String): Map<String, Long> {
         val j = JSONObject(sp.getString(key, "{}") ?: "{}")
