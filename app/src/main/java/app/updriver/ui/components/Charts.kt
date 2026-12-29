@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -230,7 +231,7 @@ fun ChartLegend(slices: List<Slice>, modifier: Modifier = Modifier, onSlice: ((I
                 Text(
                     "${Fmt.num(s.value / total * 100, 0)}%",
                     fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.width(36.dp), textAlign = TextAlign.End
+                    modifier = Modifier.widthIn(min = 36.dp), textAlign = TextAlign.End
                 )
             }
         }

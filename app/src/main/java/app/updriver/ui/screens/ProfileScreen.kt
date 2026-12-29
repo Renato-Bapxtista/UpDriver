@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -127,7 +128,7 @@ fun ProfileScreen(vm: ScreenVm) {
             }
             Spacer(Modifier.height(12.dp))
             SettingRow(Icons.Filled.Flag, "Meta diária", Fmt.brl(user?.goalDaily ?: 600.0)) {
-                UpButton("Alterar", { showGoal = true }, Modifier.width(120.dp))
+                UpButton("Alterar", { showGoal = true }, Modifier.widthIn(min = 104.dp, max = 168.dp), inline = true)
             }
             Spacer(Modifier.height(12.dp))
             SettingRow(
@@ -135,14 +136,14 @@ fun ProfileScreen(vm: ScreenVm) {
                 if ((user?.daysOffPerWeek ?: 0) == 0) "Sem folga fixa · custo fixo em 30 dias/mês"
                 else "${user?.daysOffPerWeek} dia(s) · custo fixo só nos dias trabalhados"
             ) {
-                UpButton("Alterar", { showFolga = true }, Modifier.width(120.dp))
+                UpButton("Alterar", { showFolga = true }, Modifier.widthIn(min = 104.dp, max = 168.dp), inline = true)
             }
             Spacer(Modifier.height(12.dp))
             SettingRow(
                 Icons.Filled.Tune, "Margem de lucro",
                 "≥ ${Fmt.brl(prefs.marginPerKm)}/km e ≥ ${Fmt.brl(prefs.marginPerHour)}/h · exceção ≥ ${Fmt.brl(prefs.marginGreatHour)}/h com ≥ ${Fmt.brl(prefs.marginRelaxKm)}/km"
             ) {
-                UpButton("Configurar", { vm.navigate("margin") }, Modifier.width(120.dp))
+                UpButton("Configurar", { vm.navigate("margin") }, Modifier.widthIn(min = 104.dp, max = 168.dp), inline = true)
             }
         }
 

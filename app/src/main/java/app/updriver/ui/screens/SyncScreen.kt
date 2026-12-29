@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -160,11 +161,11 @@ fun SyncScreen(vm: ScreenVm) {
                         Text(p.address + if (p.paired) " · pareado" else " · sem código", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (p.paired) {
-                        UpButton("Sincronizar", { vm.syncWith(p) }, Modifier.width(120.dp))
+                        UpButton("Sincronizar", { vm.syncWith(p) }, Modifier.widthIn(min = 96.dp, max = 136.dp), inline = true)
                         Spacer(Modifier.width(6.dp))
-                        UpButton("Esquecer", { vm.sync.forgetPeer(p.address) }, Modifier.width(110.dp), danger = true)
+                        UpButton("Esquecer", { vm.sync.forgetPeer(p.address) }, Modifier.widthIn(min = 96.dp, max = 136.dp), danger = true, inline = true)
                     } else {
-                        UpButton("Parear", { pairPeer = p; pairCode = ""; pairError = null }, Modifier.width(110.dp))
+                        UpButton("Parear", { pairPeer = p; pairCode = ""; pairError = null }, Modifier.widthIn(min = 96.dp, max = 136.dp), inline = true)
                     }
                 }
                 Spacer(Modifier.height(10.dp))

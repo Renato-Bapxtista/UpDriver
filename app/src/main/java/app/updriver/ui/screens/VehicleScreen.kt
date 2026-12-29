@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -482,7 +483,7 @@ fun CostShareSheet(vm: ScreenVm, onDismiss: () -> Unit) {
                     "Custo fixo",
                     keyboardType = KeyboardType.Number,
                     suffix = "%",
-                    modifier = Modifier.width(120.dp)
+                    modifier = Modifier.widthIn(min = 104.dp, max = 176.dp)
                 )
             }
         }

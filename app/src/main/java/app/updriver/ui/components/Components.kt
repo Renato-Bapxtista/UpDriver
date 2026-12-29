@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,6 +57,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -165,7 +167,8 @@ fun UpButton(
     enabled: Boolean = true,
     gradient: Boolean = false,
     danger: Boolean = false,
-    icon: ImageVector? = null
+    icon: ImageVector? = null,
+    inline: Boolean = false
 ) {
     val shape = RoundedCornerShape(16.dp)
     val bg: Brush = when {
@@ -178,15 +181,17 @@ fun UpButton(
         danger -> Color.White
         else -> MaterialTheme.colorScheme.onSurface
     }
+    // inline = o botão toma a largura do próprio rótulo; usado nas linhas de configuração,
+    // onde uma largura fixa corta o texto quando o usuário aumenta a fonte do sistema.
+    val shell = if (inline) modifier else modifier.fillMaxWidth()
     Row(
-        modifier
-            .fillMaxWidth()
-            .height(52.dp)
+        shell
+            .heightIn(min = 52.dp)
             .clip(shape)
             .background(if (enabled) bg else Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.surfaceContainer)))
             .border(1.dp, if (gradient || danger) Color.Transparent else MaterialTheme.colorScheme.outline, shape)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
@@ -198,6 +203,7 @@ fun UpButton(
             text,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
+            textAlign = TextAlign.Center,
             color = if (enabled) fg else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }

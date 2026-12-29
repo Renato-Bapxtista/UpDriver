@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -93,7 +94,7 @@ fun HistoryScreen(vm: ScreenVm) {
                         }
                         when {
                             e.undone -> Text("Desfeito", fontSize = 12.sp, color = UpAmber, fontWeight = FontWeight.SemiBold)
-                            vm.canUndo(e) -> UpButton("Desfazer", { vm.undo(e.id) }, Modifier.width(120.dp))
+                            vm.canUndo(e) -> UpButton("Desfazer", { vm.undo(e.id) }, Modifier.widthIn(min = 104.dp, max = 168.dp), inline = true)
                         }
                     }
                 }
