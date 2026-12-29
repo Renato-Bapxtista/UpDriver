@@ -73,7 +73,23 @@ class SyncManager(
     private var multicastLock: WifiManager.MulticastLock? = null
     private var server: io.ktor.server.engine.ApplicationEngine? = null
     private var serverWanted = false
+    private var starting = false
+    private var portBusyUntil = 0L
+    private var retries = 0
     private val authLock = Any()
+
+    // O bind da porta acontece num coroutine filho do engine CIO, não no nosso runCatching:
+    // sem este handler um BindException derruba o processo inteiro.
+    private val engineGuard = kotlinx.coroutines.CoroutineExceptionHandler { _, t ->
+        server = null
+        _serverOn.value = false
+        portBusyUntil = System.currentTimeMillis() + 1200
+        _status.value = "Porta $PORT ocupada: ${t.javaClass.simpleName}"
+        if (serverWanted && retries < 2) {
+            retries++
+            scope.launch { delay(900); if (serverWanted) startServer() }
+        }
+    }
     private val attempts = HashMap<String, MutableList<Long>>()
     private var registration: NsdManager.RegistrationListener? = null
     private var discovery: NsdManager.DiscoveryListener? = null
@@ -117,10 +133,14 @@ class SyncManager(
     override fun startServer() {
         if (!prefs.syncServerAllowed) { _status.value = "Ative \"aceitar conexões\" para abrir o servidor"; return }
         serverWanted = true
-        if (server != null) return
+        if (server != null || starting) return
+        starting = true
         scope.launch {
+            // Reabrir a tela logo depois de sair dela pega o socket do stop anterior ainda em uso.
+            val hold = portBusyUntil - System.currentTimeMillis()
+            if (hold > 0) delay(hold)
             runCatching {
-                val s = embeddedServer(ServerCIO, port = PORT, host = "0.0.0.0") {
+                val s = embeddedServer(ServerCIO, port = PORT, host = "0.0.0.0", parentCoroutineContext = engineGuard) {
                     routing {
                         // /hello existia aberto e devolvia deviceId + modelo a qualquer dispositivo da rede;
                         // nenhum fluxo do app chama esse endpoint, então ele foi removido.
@@ -205,13 +225,17 @@ class SyncManager(
                     }
                 }
                 s.start(wait = false)
-                // A tela pode ter saído do composition enquanto o servidor subia: sem isso a porta ficaria aberta.
-                if (!serverWanted) { runCatching { s.stop(0, 0) }; return@launch }
+                // O engine só faz o bind alguns milissegundos depois: sem esperar, não dá para saber
+                // se a tela já foi fechada nesse intervalo e a porta ficaria aberta à toa.
+                delay(350)
+                if (!serverWanted) { runCatching { s.stop(0, 0) }; return@runCatching }
                 server = s
+                retries = 0
                 _serverOn.value = true
                 advertise()
                 _status.value = "Servidor ativo na porta $PORT"
             }.onFailure { _status.value = "Falha ao abrir servidor: ${it.message}" }
+            starting = false
         }
     }
 
@@ -220,8 +244,10 @@ class SyncManager(
         scope.launch {
             runCatching { registration?.let { nsd.unregisterService(it) } }
             registration = null
-            runCatching { server?.stop(500, 1000) }
+            val s = server
             server = null
+            runCatching { s?.stop(500, 1000) }
+            portBusyUntil = System.currentTimeMillis() + 700
             synchronized(authLock) { attempts.clear() }
             _serverOn.value = false
             _status.value = "Servidor parado"
