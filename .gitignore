@@ -20,3 +20,8 @@ local.properties
 # IDE
 .idea/
 .DS_Store
+
+# Assinatura de release: nunca versionar
+keystore.properties
+*.jks
+*.keystore
