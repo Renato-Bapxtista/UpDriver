@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Notifications
@@ -183,6 +184,9 @@ fun ProfileScreen(vm: ScreenVm) {
                 }
             }
         }
+
+        UpButton("Sobre o desenvolvedor e doação", { vm.navigate("about") }, icon = Icons.Filled.FavoriteBorder)
+        Spacer(Modifier.height(10.dp))
 
         UpButton("Sair da conta", { confirmLogout = true }, danger = true, icon = Icons.AutoMirrored.Filled.Logout)
         Spacer(Modifier.height(20.dp))

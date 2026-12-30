@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.updriver.ui.screens.AboutScreen
 import app.updriver.ui.screens.ActiveShiftScreen
 import app.updriver.ui.screens.DashboardScreen
 import app.updriver.ui.screens.EndShiftScreen
@@ -110,6 +111,7 @@ fun UpDriverRoot(vm: ScreenVm) {
                 "history" -> "profile"
                 "margin" -> "profile"
                 "sync" -> if (prefs.currentUserId != 0L) "profile" else "login"
+                "about" -> "dashboard"
                 else -> "dashboard"
             }
         )
@@ -173,6 +175,7 @@ fun UpDriverRoot(vm: ScreenVm) {
                 "history" -> HistoryScreen(vm)
                 "margin" -> MarginScreen(vm)
                 "sync" -> SyncScreen(vm)
+                "about" -> AboutScreen(vm)
                 else -> DashboardScreen(vm)
             }
         }

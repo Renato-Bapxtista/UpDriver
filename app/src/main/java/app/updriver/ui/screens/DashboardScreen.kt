@@ -22,10 +22,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.WorkHistory
@@ -230,6 +232,27 @@ fun DashboardScreen(vm: ScreenVm) {
                 }
             } else {
                 recent.forEach { s -> ShiftRow(s) { detailId = s.id } }
+            }
+
+            UpCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
+                            .background(UpGreen.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Filled.FavoriteBorder, null, tint = UpGreen, modifier = Modifier.size(20.dp)) }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Gostou do UpDriver?", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(
+                            "O app é meu trabalho solo: sem assinatura, sem publicidade e sem servidor. " +
+                                "Uma doação em PIX paga as horas de manter tudo funcionando.",
+                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                UpButton("Apoiar com PIX", onClick = { vm.navigate("about") }, gradient = true, icon = Icons.Filled.QrCode2)
             }
             Spacer(Modifier.height(76.dp))
         }
