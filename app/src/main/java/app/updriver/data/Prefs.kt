@@ -105,7 +105,7 @@ class Prefs(context: Context) {
             LegacyPrefs(
                 loggedIn = j.optBoolean("loggedIn", false),
                 userName = j.optString("userName", "Carlos Silva"),
-                userEmail = j.optString("userEmail", "carlos.silva@email.com"),
+                userEmail = j.optString("userEmail", DemoStore.DEMO_EMAIL),
                 userCity = j.optString("userCity", "São Paulo, SP"),
                 userPhone = j.optString("userPhone", "(11) 98765-4321"),
                 goalDaily = j.optDouble("goalDaily", 600.0),

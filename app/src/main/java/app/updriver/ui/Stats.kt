@@ -1,11 +1,9 @@
 package app.updriver.ui
-
 import app.updriver.data.Expense
 import app.updriver.data.Shift
 import app.updriver.ui.components.Slice
 import app.updriver.ui.theme.CATEGORIES
 import app.updriver.ui.theme.catColor
-import app.updriver.ui.theme.catLabel
 import java.time.LocalDate
 
 object Stats {
@@ -24,14 +22,15 @@ object Stats {
         return expenses.filter { it.date.startsWith(key) }
     }
 
-    fun series(shifts: List<Shift>, days: Int, selector: (Shift) -> Double): Pair<List<Double>, List<String>> {
+    // todayLabel vem da tela (strings.xml): Stats não tem Context.
+    fun series(todayLabel: String, shifts: List<Shift>, days: Int, selector: (Shift) -> Double): Pair<List<Double>, List<String>> {
         val today = LocalDate.now()
         val values = ArrayList<Double>()
         val labels = ArrayList<String>()
         for (i in days - 1 downTo 0) {
             val d = today.minusDays(i.toLong())
             values.add(ended(shifts).filter { it.date == d.toString() }.sumOf(selector))
-            labels.add(if (i == 0) "hoje" else d.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM")))
+            labels.add(if (i == 0) todayLabel else d.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM")))
         }
         return values to labels
     }
@@ -39,6 +38,6 @@ object Stats {
     fun slices(expenses: List<Expense>): List<Slice> =
         CATEGORIES.mapNotNull { c ->
             val total = expenses.filter { it.category == c }.sumOf { it.amount }
-            if (total > 0) Slice(catLabel(c), total, catColor(c)) else null
+            if (total > 0) Slice(c, total, catColor(c)) else null
         }.sortedByDescending { it.value }
 }

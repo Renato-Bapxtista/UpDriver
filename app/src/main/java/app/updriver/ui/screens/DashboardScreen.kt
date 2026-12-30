@@ -1,5 +1,6 @@
 package app.updriver.ui.screens
-
+import app.updriver.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -36,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +52,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.updriver.ui.Fmt
+import app.updriver.ui.kmText
+import app.updriver.ui.ridesText
+import app.updriver.ui.greetingText
 import app.updriver.ui.Stats
 import app.updriver.ui.ScreenVm
 import app.updriver.ui.shareOf
@@ -58,7 +63,7 @@ import app.updriver.ui.preview.PreviewFrame
 import app.updriver.ui.preview.PreviewVm
 import app.updriver.ui.components.AreaChart
 import app.updriver.ui.components.BarChart
-import app.updriver.ui.components.ChartLegend
+import app.updriver.ui.components.DonutWithLegend
 import app.updriver.ui.components.DonutChart
 import app.updriver.ui.components.GradientHero
 import app.updriver.ui.components.InitialsAvatar
@@ -108,8 +113,8 @@ fun DashboardScreen(vm: ScreenVm) {
         (veh?.fixedDaily(user?.daysOffPerWeek ?: 0, shares.shareOf(user?.id)) ?: 0.0) * todayShifts.size
     val week = Stats.lastDays(shifts, 7)
     val monthExp = Stats.monthExpenses(expenses, 0)
-    val (revValues, revLabels) = Stats.series(shifts, 7) { it.revenue }
-    val (kmValues, kmLabels) = Stats.series(shifts, 7) { it.km }
+    val (revValues, revLabels) = Stats.series(stringResource(R.string.chart_today), shifts, 7) { it.revenue }
+    val (kmValues, kmLabels) = Stats.series(stringResource(R.string.chart_today), shifts, 7) { it.km }
     val slices = Stats.slices(monthExp)
     val recent = Stats.ended(shifts).take(3)
 
@@ -122,20 +127,20 @@ fun DashboardScreen(vm: ScreenVm) {
                 InitialsAvatar(userName)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("${Fmt.greeting()}, ${userName.split(" ").firstOrNull() ?: ""}", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(stringResource(R.string.dash_hello, greetingText(), userName.split(" ").firstOrNull() ?: ""), fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Text(
-                        "${Fmt.dateFull(LocalDate.now().toString())} · $userCity",
+                        stringResource(R.string.fmt_pair, Fmt.dateFull(LocalDate.now().toString()), userCity),
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 IconButton(onClick = { vm.setTheme(!prefs.themeDark) }) {
                     Icon(
                         if (prefs.themeDark) Icons.Filled.LightMode else Icons.Filled.DarkMode,
-                        "Alternar tema", tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        stringResource(R.string.dash_theme_toggle), tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 IconButton(onClick = { vm.navigate("profile") }) {
-                    Icon(Icons.Filled.Notifications, "Perfil", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Filled.Notifications, stringResource(R.string.nav_profile), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -143,92 +148,91 @@ fun DashboardScreen(vm: ScreenVm) {
                 val a = active!!
                 GradientHero(Modifier.clickable { vm.navigate("active") }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Turno em andamento", color = UpInk, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.dash_active_title), color = UpInk, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         Box(
                             Modifier.clip(CircleShape).background(UpInk.copy(alpha = 0.15f)).padding(horizontal = 10.dp, vertical = 4.dp)
                         ) { Text(app.updriver.ui.theme.statusLabel(a.status), color = UpInk, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                     }
                     Spacer(Modifier.height(10.dp))
-                    Text("${Fmt.num(a.km)} km", color = UpInk, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("${Fmt.clock(a.totalSec)} · ${Fmt.rides(a.rides.size)} · ${Fmt.brl(a.revenue)}", color = UpInk.copy(alpha = 0.8f), fontSize = 13.sp)
+                    Text(kmText(a.km), color = UpInk, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(R.string.fmt_triple, Fmt.clock(a.totalSec), ridesText(a.rides.size), Fmt.brl(a.revenue)), color = UpInk.copy(alpha = 0.8f), fontSize = 13.sp)
                     Spacer(Modifier.height(12.dp))
                     Box(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(UpInk.copy(alpha = 0.16f))
                             .clickable { vm.navigate("active") }.padding(vertical = 12.dp),
                         contentAlignment = Alignment.Center
-                    ) { Text("Continuar turno", color = UpInk, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+                    ) { Text(stringResource(R.string.dash_active_continue), color = UpInk, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
                 }
             }
 
             GradientHero {
-                Text("GANHOS DE HOJE", color = UpInk.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text(stringResource(R.string.dash_earnings_today), color = UpInk.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Spacer(Modifier.height(6.dp))
                 Text(Fmt.brl(todayRevenue), color = UpInk, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(8.dp))
                 UpProgress((todayRevenue / goalDaily).toFloat(), onGradient = true)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    if (todayRevenue >= goalDaily) "Meta diária batida — ${Fmt.brl(goalDaily)}. Não pare agora!"
-                    else "Meta de ${Fmt.brl(goalDaily)} · faltam ${Fmt.brl((goalDaily - todayRevenue).coerceAtLeast(0.0))}",
+                    if (todayRevenue >= goalDaily) stringResource(R.string.dash_goal_hit, Fmt.brl(goalDaily))
+                    else stringResource(R.string.dash_goal_missing, Fmt.brl(goalDaily), Fmt.brl((goalDaily - todayRevenue).coerceAtLeast(0.0))),
                     color = UpInk.copy(alpha = 0.85f), fontSize = 12.sp
                 )
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HeroMini("Km hoje", Fmt.num(todayKm), Modifier.weight(1f))
-                    HeroMini("Custo hoje", Fmt.brl(todayCost), Modifier.weight(1f))
-                    HeroMini("Lucro hoje", Fmt.brl(todayRevenue - todayCost), Modifier.weight(1f))
+                    HeroMini(stringResource(R.string.dash_km_today), Fmt.num(todayKm), Modifier.weight(1f))
+                    HeroMini(stringResource(R.string.dash_cost_today), Fmt.brl(todayCost), Modifier.weight(1f))
+                    HeroMini(stringResource(R.string.dash_profit_today), Fmt.brl(todayRevenue - todayCost), Modifier.weight(1f))
                 }
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard("Turnos (7d)", "${week.size}", "jornadas finalizadas", Icons.Filled.WorkHistory, UpGreen, Modifier.weight(1f))
-                StatCard("Km (7d)", Fmt.num(week.sumOf { it.km }, 0), "rodados na semana", Icons.Filled.Route, UpCyan, Modifier.weight(1f))
+                StatCard(stringResource(R.string.dash_shifts_week), week.size.toString(), stringResource(R.string.dash_shifts_week_sub), Icons.Filled.WorkHistory, UpGreen, Modifier.weight(1f))
+                StatCard(stringResource(R.string.dash_km_week), Fmt.num(week.sumOf { it.km }, 0), stringResource(R.string.dash_km_week_sub), Icons.Filled.Route, UpCyan, Modifier.weight(1f))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard("Corridas (7d)", "${week.sumOf { it.rides }}", "passageiros transportados", Icons.Filled.DirectionsCar, UpBlue, Modifier.weight(1f))
-                StatCard("Lucro (7d)", Fmt.brl(week.sumOf { it.profit }), "após custos", Icons.Filled.TrendingUp, UpAmber, Modifier.weight(1f))
+                StatCard(stringResource(R.string.dash_rides_week), week.sumOf { it.rides }.toString(), stringResource(R.string.dash_rides_week_sub), Icons.Filled.DirectionsCar, UpBlue, Modifier.weight(1f))
+                StatCard(stringResource(R.string.dash_profit_week), Fmt.brl(week.sumOf { it.profit }), stringResource(R.string.dash_profit_week_sub), Icons.Filled.TrendingUp, UpAmber, Modifier.weight(1f))
             }
 
             if (active == null && offers.isNotEmpty()) {
                 UpCard {
-                    SectionHeader("Ofertas sem turno", "Ver lista") { vm.navigate("offers") }
+                    SectionHeader(stringResource(R.string.dash_offers_title), stringResource(R.string.common_view_list)) { vm.navigate("offers") }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        if (offers.size == 1) "1 oferta capturada sem turno aberto. Abra um turno para registrá-la como viagem."
-                        else "${offers.size} ofertas capturadas sem turno aberto. Abra um turno para registrá-las como viagem.",
+                        if (offers.size == 1) stringResource(R.string.dash_offers_one)
+                        else stringResource(R.string.dash_offers_many, offers.size),
                         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
             UpCard {
-                SectionHeader("Ganhos · últimos 7 dias")
+                SectionHeader(stringResource(R.string.dash_chart_earnings))
                 Spacer(Modifier.height(12.dp))
                 AreaChart(revValues, revLabels, color = UpGreen)
             }
             UpCard {
-                SectionHeader("Km por dia")
+                SectionHeader(stringResource(R.string.dash_chart_km))
                 Spacer(Modifier.height(12.dp))
                 BarChart(kmValues, kmLabels, color = UpCyan, highlight = kmValues.lastIndex)
             }
             UpCard {
-                SectionHeader("Custos do mês", "Ver todos") { vm.navigate("expenses") }
+                SectionHeader(stringResource(R.string.dash_month_costs), stringResource(R.string.common_view_all)) { vm.navigate("expenses") }
                 Spacer(Modifier.height(12.dp))
                 if (slices.isEmpty()) {
-                    Text("Nenhum custo neste mês.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    Text(stringResource(R.string.dash_no_costs), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        DonutChart(slices, Fmt.brl(monthExp.sumOf { it.amount }), "total no mês", sizeDp = 150.dp)
-                        Spacer(Modifier.width(14.dp))
-                        ChartLegend(slices.take(4), Modifier.weight(1f))
-                    }
+                    DonutWithLegend(
+                        slices, Fmt.brl(monthExp.sumOf { it.amount }), stringResource(R.string.dash_month_total),
+                        slices.take(4), sizeDp = 150.dp
+                    )
                 }
             }
 
-            SectionHeader("Últimos turnos", "Ver todos") { vm.navigate("shifts") }
+            SectionHeader(stringResource(R.string.dash_recent_shifts), stringResource(R.string.common_view_all)) { vm.navigate("shifts") }
             if (recent.isEmpty()) {
                 UpCard {
-                    Text("Nenhum turno finalizado ainda.", fontWeight = FontWeight.SemiBold)
-                    Text("Toque em “Iniciar turno” para começar a rastrear sua jornada.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.dash_no_shifts_title), fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.dash_no_shifts_sub), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
                 recent.forEach { s -> ShiftRow(s) { detailId = s.id } }
@@ -243,16 +247,15 @@ fun DashboardScreen(vm: ScreenVm) {
                     ) { Icon(Icons.Filled.FavoriteBorder, null, tint = UpGreen, modifier = Modifier.size(20.dp)) }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Gostou do UpDriver?", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(stringResource(R.string.dash_support_title), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Text(
-                            "O app é meu trabalho solo: sem assinatura, sem publicidade e sem servidor. " +
-                                "Uma doação em PIX paga as horas de manter tudo funcionando.",
+                            stringResource(R.string.dash_support_body),
                             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                UpButton("Apoiar com PIX", onClick = { vm.navigate("about") }, gradient = true, icon = Icons.Filled.QrCode2)
+                UpButton(stringResource(R.string.dash_support_cta), onClick = { vm.navigate("about") }, gradient = true, icon = Icons.Filled.QrCode2)
             }
             Spacer(Modifier.height(76.dp))
         }
@@ -268,7 +271,7 @@ fun DashboardScreen(vm: ScreenVm) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.PlayArrow, null, tint = UpInk, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Iniciar turno", color = UpInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(stringResource(R.string.dash_start), color = UpInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
             }
         }
@@ -294,6 +297,7 @@ private fun HeroMini(label: String, value: String, modifier: Modifier = Modifier
 
 @Composable
 fun StartShiftSheet(vm: ScreenVm, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
     val vehicles by vm.vehicles.collectAsState()
     val vehicle by vm.vehicle.collectAsState()
     var odo by remember(vehicle?.id) { mutableStateOf(Fmt.num(vehicle?.odometer ?: 0.0, 0)) }
@@ -303,41 +307,41 @@ fun StartShiftSheet(vm: ScreenVm, onDismiss: () -> Unit) {
             vm.startShift(pendingOdo)
             onDismiss()
         } else {
-            vm.toast("Sem permissão de localização o turno não registra km. Conceda para iniciar.")
+            vm.toast(ctx.getString(R.string.start_no_permission))
         }
     }
-    UpSheet("Iniciar turno", onDismiss) {
+    UpSheet(stringResource(R.string.dash_start), onDismiss) {
         if (vehicles.isEmpty()) {
             Text(
-                "Você ainda não tem um veículo cadastrado. Cadastre o carro para registrar km, custos e odômetro do turno.",
+                stringResource(R.string.start_no_vehicle),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(16.dp))
-            UpButton("Cadastrar veículo", onClick = {
+            UpButton(stringResource(R.string.start_register_vehicle), onClick = {
                 onDismiss()
                 vm.navigate("vehicle")
             }, gradient = true, icon = Icons.Filled.DirectionsCar)
             return@UpSheet
         }
         Text(
-            "O app registra sua rota por GPS e acumula os km automaticamente. Sem sinal de GPS, os km pausam até o sinal voltar.",
+            stringResource(R.string.start_gps_note),
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(14.dp))
         if (vehicles.size > 1) {
             UpSelect(
-                "Veículo do turno",
-                vehicles.map { it.id.toString() to "${it.model} · ${it.plate}" },
+                stringResource(R.string.start_vehicle_pick),
+                vehicles.map { it.id.toString() to stringResource(R.string.fmt_pair, it.model, it.plate) },
                 (vehicle?.id ?: vehicles.first().id).toString(),
                 { vm.selectVehicle(it.toLong()) }
             )
             Spacer(Modifier.height(14.dp))
         }
-        UpField(odo, { odo = it }, "Odômetro inicial", keyboardType = KeyboardType.Decimal, suffix = "km")
+        UpField(odo, { odo = it }, stringResource(R.string.start_odometer), keyboardType = KeyboardType.Decimal, suffix = "km")
         Spacer(Modifier.height(14.dp))
         Spacer(Modifier.height(18.dp))
         UpButton(
-            "Começar a rastrear",
+            stringResource(R.string.start_begin),
             onClick = {
                 val odoVal = odo.replace(",", ".").toDoubleOrNull()
                 if (vm.hasLocationPermission()) {

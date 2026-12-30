@@ -1,5 +1,5 @@
 package app.updriver
-
+import app.updriver.R
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -8,6 +8,7 @@ import app.updriver.core.ShiftEngine
 import app.updriver.data.AppDatabase
 import app.updriver.data.Prefs
 import app.updriver.data.Repo
+import app.updriver.service.ShiftService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,13 +42,15 @@ class UpDriverApp : Application() {
         Configuration.getInstance().osmdroidTileCache = java.io.File(cacheDir, "tiles")
 
         if (Build.VERSION.SDK_INT >= 26) {
+            val nm = getSystemService(NotificationManager::class.java)
+            nm.deleteNotificationChannel(getString(R.string.notif_channel_shift))
             val channel = NotificationChannel(
-                getString(R.string.shift_channel),
-                "Turno em andamento",
+                ShiftService.CHANNEL_ID,
+                getString(R.string.notif_channel_shift),
                 NotificationManager.IMPORTANCE_LOW
             )
-            channel.description = "Mostra km e tempo do turno ativo"
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            channel.description = getString(R.string.notif_channel_shift_desc)
+            nm.createNotificationChannel(channel)
         }
 
         appScope.launch {

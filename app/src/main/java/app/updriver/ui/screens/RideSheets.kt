@@ -1,5 +1,6 @@
 package app.updriver.ui.screens
-
+import app.updriver.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import app.updriver.core.RideRules
 import app.updriver.data.Ride
 import app.updriver.ui.Fmt
+import app.updriver.ui.rideStatusLabel
 import app.updriver.ui.ScreenVm
 import androidx.compose.ui.tooling.preview.Preview
 import app.updriver.ui.preview.PreviewFrame
@@ -67,12 +70,13 @@ fun RideStatusBadge(status: String, modifier: Modifier = Modifier) {
     ) {
         Box(Modifier.size(6.dp).clip(CircleShape).background(c))
         Spacer(Modifier.width(5.dp))
-        Text(RideRules.label(status), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = c)
+        Text(rideStatusLabel(status), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = c)
     }
 }
 
 @Composable
 fun RideCompleteSheet(vm: ScreenVm, ride: Ride, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
     val active by vm.active.collectAsState()
     val track = active?.track ?: emptyList()
     val gpsKm = if (ride.boardedAt != null) RideRules.kmBetween(track, ride.boardedAt, null) else 0.0
@@ -81,22 +85,22 @@ fun RideCompleteSheet(vm: ScreenVm, ride: Ride, onDismiss: () -> Unit) {
     var km by remember { mutableStateOf(if (ride.km > 0) Fmt.num(ride.km) else if (gpsKm > 0.01) Fmt.num(gpsKm) else "") }
     var minutes by remember { mutableStateOf(if (ride.minutes > 0) ride.minutes.toString() else if (gpsMin > 0) gpsMin.toString() else "") }
     var error by remember { mutableStateOf<String?>(null) }
-    UpSheet("Finalizar viagem", onDismiss) {
+    UpSheet(stringResource(R.string.act_complete), onDismiss) {
         Text(
-            "${ride.origin} → ${ride.destination} · ${ride.platform}",
+            stringResource(R.string.ride_route_line, ride.origin, ride.destination, ride.platform),
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(12.dp))
-        UpField(value, { value = it }, "Valor recebido", keyboardType = KeyboardType.Decimal, suffix = "R$")
+        UpField(value, { value = it }, stringResource(R.string.ride_value_received), keyboardType = KeyboardType.Decimal, suffix = "R$")
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            UpField(km, { km = it }, "Km", keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
-            UpField(minutes, { minutes = it }, "Duração (min)", keyboardType = KeyboardType.Number, modifier = Modifier.weight(1f))
+            UpField(km, { km = it }, stringResource(R.string.ride_km), keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
+            UpField(minutes, { minutes = it }, stringResource(R.string.ride_duration_min), keyboardType = KeyboardType.Number, modifier = Modifier.weight(1f))
         }
         if (ride.boardedAt != null) {
             Spacer(Modifier.height(6.dp))
             Text(
-                "Km e duração sugeridos pelo GPS desta etapa com passageiro. Ajuste se precisar.",
+                stringResource(R.string.ride_gps_suggested),
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -105,9 +109,9 @@ fun RideCompleteSheet(vm: ScreenVm, ride: Ride, onDismiss: () -> Unit) {
             Text(error!!, color = UpRed, fontSize = 13.sp)
         }
         Spacer(Modifier.height(16.dp))
-        UpButton("Passageiro chegou ao destino", onClick = {
+        UpButton(stringResource(R.string.ride_arrived), onClick = {
             val v = value.replace(",", ".").toDoubleOrNull()
-            if (v == null || v < 0) error = "Informe o valor recebido."
+            if (v == null || v < 0) error = ctx.getString(R.string.ride_err_value)
             else {
                 vm.completeRide(ride.id, v, km.replace(",", ".").toDoubleOrNull() ?: 0.0, minutes.toIntOrNull() ?: 0)
                 onDismiss()
@@ -118,27 +122,28 @@ fun RideCompleteSheet(vm: ScreenVm, ride: Ride, onDismiss: () -> Unit) {
 
 @Composable
 fun RideCancelSheet(vm: ScreenVm, ride: Ride, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
     var byPassenger by remember { mutableStateOf(true) }
     var fee by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    UpSheet("Cancelar viagem", onDismiss) {
-        Text("Quem cancelou a viagem?", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+    UpSheet(stringResource(R.string.ride_cancel_title), onDismiss) {
+        Text(stringResource(R.string.ride_who_cancelled), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            UpChip("Passageiro", byPassenger, { byPassenger = true }, color = UpAmber)
-            UpChip("Eu (motorista)", !byPassenger, { byPassenger = false }, color = UpRed)
+            UpChip(stringResource(R.string.ride_by_passenger), byPassenger, { byPassenger = true }, color = UpAmber)
+            UpChip(stringResource(R.string.ride_by_driver), !byPassenger, { byPassenger = false }, color = UpRed)
         }
         Spacer(Modifier.height(12.dp))
         if (byPassenger) {
             Text(
-                "Quando o passageiro cancela, você recebe apenas a taxa de cancelamento. Informe o valor que caiu no app.",
+                stringResource(R.string.ride_passenger_cancel_note),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(10.dp))
-            UpField(fee, { fee = it }, "Taxa de cancelamento recebida", keyboardType = KeyboardType.Decimal, suffix = "R$")
+            UpField(fee, { fee = it }, stringResource(R.string.ride_cancel_fee), keyboardType = KeyboardType.Decimal, suffix = "R$")
         } else {
             Text(
-                "Cancelamento pelo motorista não gera receita.",
+                stringResource(R.string.ride_driver_cancel_note),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -147,9 +152,9 @@ fun RideCancelSheet(vm: ScreenVm, ride: Ride, onDismiss: () -> Unit) {
             Text(error!!, color = UpRed, fontSize = 13.sp)
         }
         Spacer(Modifier.height(16.dp))
-        UpButton("Confirmar cancelamento", onClick = {
+        UpButton(stringResource(R.string.ride_confirm_cancel), onClick = {
             val f = if (byPassenger) fee.replace(",", ".").toDoubleOrNull() ?: 0.0 else 0.0
-            if (byPassenger && fee.isNotBlank() && f < 0) error = "Taxa inválida."
+            if (byPassenger && fee.isNotBlank() && f < 0) error = ctx.getString(R.string.ride_err_fee)
             else {
                 vm.cancelRide(ride.id, byPassenger, f)
                 onDismiss()
@@ -160,6 +165,7 @@ fun RideCancelSheet(vm: ScreenVm, ride: Ride, onDismiss: () -> Unit) {
 
 @Composable
 fun RideEditSheet(vm: ScreenVm, ride: Ride, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
     var platform by remember { mutableStateOf(ride.platform) }
     var origin by remember { mutableStateOf(ride.origin) }
     var destination by remember { mutableStateOf(ride.destination) }
@@ -169,29 +175,29 @@ fun RideEditSheet(vm: ScreenVm, ride: Ride, onDismiss: () -> Unit) {
     var status by remember { mutableStateOf(ride.status) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
-    UpSheet("Editar viagem", onDismiss) {
-        UpSelect("Plataforma", listOf("Uber" to "Uber", "99" to "99", "inDrive" to "inDrive", "Particular" to "Particular"), platform, { platform = it })
+    UpSheet(stringResource(R.string.ride_edit_title), onDismiss) {
+        UpSelect(stringResource(R.string.ride_platform), listOf("Uber" to "Uber", "99" to "99", "inDrive" to "inDrive", "Particular" to "Particular"), platform, { platform = it })
         Spacer(Modifier.height(10.dp))
-        UpField(origin, { origin = it }, "Origem")
+        UpField(origin, { origin = it }, stringResource(R.string.ride_origin))
         Spacer(Modifier.height(10.dp))
-        UpField(destination, { destination = it }, "Destino")
+        UpField(destination, { destination = it }, stringResource(R.string.ride_destination))
         Spacer(Modifier.height(10.dp))
-        UpField(value, { value = it }, "Valor recebido", keyboardType = KeyboardType.Decimal, suffix = "R$")
+        UpField(value, { value = it }, stringResource(R.string.ride_value_received), keyboardType = KeyboardType.Decimal, suffix = "R$")
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            UpField(km, { km = it }, "Km", keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
-            UpField(minutes, { minutes = it }, "Duração (min)", keyboardType = KeyboardType.Number, modifier = Modifier.weight(1f))
+            UpField(km, { km = it }, stringResource(R.string.ride_km), keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
+            UpField(minutes, { minutes = it }, stringResource(R.string.ride_duration_min), keyboardType = KeyboardType.Number, modifier = Modifier.weight(1f))
         }
         Spacer(Modifier.height(10.dp))
-        UpSelect("Situação", RideRules.ALL.map { it to RideRules.label(it) }, status, { status = it })
+        UpSelect(stringResource(R.string.ride_status), RideRules.ALL.map { it to rideStatusLabel(it) }, status, { status = it })
         if (error != null) {
             Spacer(Modifier.height(8.dp))
             Text(error!!, color = UpRed, fontSize = 13.sp)
         }
         Spacer(Modifier.height(16.dp))
-        UpButton("Salvar alterações", onClick = {
+        UpButton(stringResource(R.string.exp_save), onClick = {
             val v = value.replace(",", ".").toDoubleOrNull()
-            if (v == null || v < 0) error = "Informe um valor válido."
+            if (v == null || v < 0) error = ctx.getString(R.string.common_err_value)
             else {
                 vm.editRide(
                     ride.copy(
@@ -204,13 +210,13 @@ fun RideEditSheet(vm: ScreenVm, ride: Ride, onDismiss: () -> Unit) {
             }
         }, gradient = true)
         Spacer(Modifier.height(10.dp))
-        UpButton("Excluir viagem", { confirmDelete = true }, danger = true, icon = Icons.Filled.Delete)
+        UpButton(stringResource(R.string.ride_delete), { confirmDelete = true }, danger = true, icon = Icons.Filled.Delete)
     }
     if (confirmDelete) {
         ConfirmDialog(
-            "Excluir viagem?",
-            "${ride.origin} → ${ride.destination} (${Fmt.brl(ride.value)}) será removida. Você pode desfazer.",
-            "Excluir",
+            stringResource(R.string.ride_delete_title),
+            stringResource(R.string.ride_delete_body, ride.origin, ride.destination, Fmt.brl(ride.value)),
+            stringResource(R.string.common_delete),
             onConfirm = { confirmDelete = false; vm.deleteRide(ride.id); onDismiss() },
             onDismiss = { confirmDelete = false },
             danger = true

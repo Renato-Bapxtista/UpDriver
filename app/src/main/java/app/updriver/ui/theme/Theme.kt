@@ -1,5 +1,6 @@
 package app.updriver.ui.theme
-
+import app.updriver.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -102,23 +103,40 @@ fun catColor(category: String): Color = when (category) {
     else -> UpPurple
 }
 
-fun catLabel(category: String): String = when (category) {
-    "combustivel" -> "Combustível"
-    "aluguel" -> "Aluguel"
-    "manutencao" -> "Manutenção"
-    "alimentacao" -> "Alimentação"
-    "lavagem" -> "Lavagem"
-    "outros" -> "Outros"
-    else -> category
+@Composable
+fun catLabel(category: String): String {
+    val id = catLabelId(category)
+    return if (id == 0) category else stringResource(id)
+}
+
+fun catLabel(ctx: android.content.Context, category: String): String {
+    val id = catLabelId(category)
+    return if (id == 0) category else ctx.getString(id)
+}
+
+// 0 = categoria que não é do app (o texto salvo vem do histórico ou de outro aparelho).
+fun catLabelId(category: String): Int = when (category) {
+    "combustivel" -> R.string.cat_combustivel
+    "aluguel" -> R.string.cat_aluguel
+    "manutencao" -> R.string.cat_manutencao
+    "alimentacao" -> R.string.cat_alimentacao
+    "lavagem" -> R.string.cat_lavagem
+    "outros" -> R.string.cat_outros
+    else -> 0
 }
 
 val CATEGORIES = listOf("combustivel", "aluguel", "manutencao", "alimentacao", "lavagem", "outros")
 
-fun statusLabel(status: String): String = when (status) {
-    "online" -> "Online"
-    "viagem" -> "Em viagem"
-    "pausado" -> "Pausado"
-    else -> "Offline"
+@Composable
+fun statusLabel(status: String): String = stringResource(statusLabelId(status))
+
+fun statusLabel(ctx: android.content.Context, status: String): String = ctx.getString(statusLabelId(status))
+
+fun statusLabelId(status: String): Int = when (status) {
+    "online" -> R.string.status_online
+    "viagem" -> R.string.status_trip
+    "pausado" -> R.string.status_paused
+    else -> R.string.status_offline
 }
 
 fun statusColor(status: String): Color = when (status) {

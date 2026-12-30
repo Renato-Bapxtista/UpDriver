@@ -1,5 +1,6 @@
 package app.updriver.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -61,7 +62,7 @@ fun AboutScreen(vm: ScreenVm) {
 
     fun copy(label: String, text: String) {
         ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(label, text))
-        vm.toast("$label copiado")
+        vm.toast(ctx.getString(R.string.common_copied, label))
     }
 
     Column(
@@ -71,57 +72,55 @@ fun AboutScreen(vm: ScreenVm) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { vm.navigate("dashboard") }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
             }
-            Text("Sobre o UpDriver", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text(stringResource(R.string.about_title), fontWeight = FontWeight.Bold, fontSize = 20.sp)
         }
 
         UpCard {
-            Text("Feito por uma pessoa só", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(stringResource(R.string.about_solo_title), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Cada tela, cada cálculo de custo e cada teste do UpDriver é trabalho meu. O app lê a " +
-                    "oferta que aparece na tela do Uber, 99 ou inDrive, mede os quilômetros pelo GPS e " +
-                    "mostra quanto sobra de lucro depois de combustível, manutenção e custo fixo do carro.",
+                stringResource(R.string.about_solo_body),
                 fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(12.dp))
-            Bullet("Nada vai para servidor: turnos, custos e os prints das ofertas ficam apenas no seu aparelho.")
-            Bullet("Sem assinatura, sem publicidade e sem cadastro em nuvem.")
-            Bullet("A sincronização entre dois celulares acontece pela rede local, protegida por chave de pareamento.")
+            Bullet(stringResource(R.string.about_bullet_local))
+            Bullet(stringResource(R.string.about_bullet_free))
+            Bullet(stringResource(R.string.about_bullet_lan))
         }
 
         UpCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                InitialsAvatar("Renato Batista", size = 48.dp)
+                InitialsAvatar(stringResource(R.string.about_developer), size = 48.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Renato Batista", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(stringResource(R.string.about_developer), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Text(
-                        "Desenvolvedor independente · Várzea Paulista, SP",
+                        stringResource(R.string.about_developer_role),
                         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                "O projeto é aberto e você pode acompanhar o que muda nele.",
+                stringResource(R.string.about_open_source),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(10.dp))
             UpButton(
-                "Abrir o projeto no GitHub",
+                stringResource(R.string.about_github),
                 onClick = {
                     val ok = runCatching {
                         ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PixBrCode.GITHUB_URL)))
                     }.isSuccess
-                    if (!ok) copy("Link do GitHub", PixBrCode.GITHUB_URL)
+                    if (!ok) copy(ctx.getString(R.string.about_github_label), PixBrCode.GITHUB_URL)
                 },
                 icon = Icons.AutoMirrored.Filled.OpenInNew
             )
         }
 
-        SectionHeader("Apoie o projeto")
+        SectionHeader(stringResource(R.string.about_support_header))
         UpCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -130,13 +129,11 @@ fun AboutScreen(vm: ScreenVm) {
                     contentAlignment = Alignment.Center
                 ) { Icon(Icons.Filled.FavoriteBorder, null, tint = UpGreen, modifier = Modifier.size(19.dp)) }
                 Spacer(Modifier.width(10.dp))
-                Text("Doação pelo PIX", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(stringResource(R.string.about_pix_title), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                "Se o UpDriver está te ajudando a ver o lucro real de cada jornada, uma doação paga as " +
-                    "horas que eu dedico a manter o app atualizado. O valor é livre: você escolhe na hora " +
-                    "de pagar, no app do seu banco.",
+                stringResource(R.string.about_pix_body),
                 fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(16.dp))
@@ -147,12 +144,12 @@ fun AboutScreen(vm: ScreenVm) {
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.pix_doacao),
-                    contentDescription = "QR Code PIX para doação",
+                    contentDescription = stringResource(R.string.about_pix_qr_desc),
                     modifier = Modifier.fillMaxWidth().widthIn(max = 260.dp).aspectRatio(1f)
                 )
             }
             Spacer(Modifier.height(14.dp))
-            Text("Chave PIX aleatória", style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.about_pix_key_label), style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.height(6.dp))
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
@@ -166,20 +163,20 @@ fun AboutScreen(vm: ScreenVm) {
                     fontSize = 13.sp,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = { copy("Chave PIX", PixBrCode.PIX_KEY) }) {
-                    Icon(Icons.Filled.ContentCopy, "Copiar chave PIX", modifier = Modifier.size(19.dp))
+                IconButton(onClick = { copy(ctx.getString(R.string.about_clip_pix_key), PixBrCode.PIX_KEY) }) {
+                    Icon(Icons.Filled.ContentCopy, stringResource(R.string.about_copy_key), modifier = Modifier.size(19.dp))
                 }
             }
             Spacer(Modifier.height(12.dp))
             UpButton(
-                "Copiar código PIX (copia e cola)",
-                onClick = { copy("Código PIX", PixBrCode.payload()) },
+                stringResource(R.string.about_copy_payload),
+                onClick = { copy(ctx.getString(R.string.about_clip_pix_code), PixBrCode.payload()) },
                 gradient = true,
                 icon = Icons.Filled.QrCode2
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                "No banco: pagar com QR Code e apontar para esta tela, ou pagar com PIX copia e cola.",
+                stringResource(R.string.about_how_to_pay),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

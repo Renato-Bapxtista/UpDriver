@@ -1,5 +1,6 @@
 package app.updriver.ui.screens
-
+import app.updriver.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.filled.WorkHistory
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.updriver.ui.Fmt
+import app.updriver.ui.kmText
 import app.updriver.ui.Stats
 import app.updriver.ui.ScreenVm
 import androidx.compose.ui.tooling.preview.Preview
@@ -43,6 +46,7 @@ import java.time.LocalDate
 
 @Composable
 fun ShiftsScreen(vm: ScreenVm) {
+    val ctx = LocalContext.current
     val shifts by vm.shifts.collectAsState()
     val prefs by vm.prefs.collectAsState()
     var query by remember { mutableStateOf("") }
@@ -68,7 +72,7 @@ fun ShiftsScreen(vm: ScreenVm) {
         }
         .let { list ->
             when (sort) {
-                "lucro" -> list.sortedByDescending { it.profit }
+                stringResource(R.string.common_profit) -> list.sortedByDescending { it.profit }
                 "km" -> list.sortedByDescending { it.km }
                 else -> list.sortedByDescending { it.startAt }
             }
@@ -79,36 +83,36 @@ fun ShiftsScreen(vm: ScreenVm) {
             .verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Turnos", fontWeight = FontWeight.Bold, fontSize = 22.sp)
-        UpField(query, { query = it }, "Buscar por data ou observação", leadingIcon = Icons.Filled.Search)
+        Text(stringResource(R.string.nav_shifts), fontWeight = FontWeight.Bold, fontSize = 22.sp)
+        UpField(query, { query = it }, stringResource(R.string.shifts_search), leadingIcon = Icons.Filled.Search)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            UpChip("Todos", prefs.shiftFilter == "todos", { vm.setShiftFilter("todos") })
-            UpChip("Semana", prefs.shiftFilter == "semana", { vm.setShiftFilter("semana") })
-            UpChip("Mês", prefs.shiftFilter == "mes", { vm.setShiftFilter("mes") })
-            UpChip("Recentes", sort == "recentes", { sort = "recentes" }, color = app.updriver.ui.theme.UpCyan)
-            UpChip("Maior lucro", sort == "lucro", { sort = "lucro" }, color = app.updriver.ui.theme.UpCyan)
-            UpChip("Maior km", sort == "km", { sort = "km" }, color = app.updriver.ui.theme.UpCyan)
+            UpChip(stringResource(R.string.shifts_filter_all), prefs.shiftFilter == "todos", { vm.setShiftFilter("todos") })
+            UpChip(stringResource(R.string.shifts_filter_week), prefs.shiftFilter == "semana", { vm.setShiftFilter("semana") })
+            UpChip(stringResource(R.string.shifts_filter_month), prefs.shiftFilter == "mes", { vm.setShiftFilter("mes") })
+            UpChip(stringResource(R.string.shifts_sort_recent), sort == "recentes", { sort = "recentes" }, color = app.updriver.ui.theme.UpCyan)
+            UpChip(ctx.getString(R.string.shifts_sort_profit), sort == ctx.getString(R.string.common_profit), { sort = ctx.getString(R.string.common_profit) }, color = app.updriver.ui.theme.UpCyan)
+            UpChip(stringResource(R.string.shifts_sort_km), sort == "km", { sort = "km" }, color = app.updriver.ui.theme.UpCyan)
         }
         UpCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
-                    Text("${filtered.size} ${if (filtered.size == 1) "turno" else "turnos"}", fontWeight = FontWeight.Bold)
-                    Text("no filtro atual", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(if (filtered.size == 1) R.string.shifts_one else R.string.shifts_many, filtered.size), fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.shifts_in_filter), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                    Text(Fmt.km(filtered.sumOf { it.km }), fontWeight = FontWeight.Bold)
-                    Text("km rodados", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(kmText(filtered.sumOf { it.km }), fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.shifts_km_done), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                     Text(Fmt.brl(filtered.sumOf { it.profit }), fontWeight = FontWeight.Bold, color = UpGreen)
-                    Text("lucro total", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.shifts_total_profit), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
         if (filtered.isEmpty()) {
-            EmptyState(Icons.Filled.WorkHistory, "Nenhum turno encontrado", "Ajuste a busca ou o filtro, ou inicie um novo turno.")
+            EmptyState(Icons.Filled.WorkHistory, stringResource(R.string.shifts_empty_title), stringResource(R.string.shifts_empty_sub))
         } else {
-            SectionHeader("Histórico")
+            SectionHeader(stringResource(R.string.shifts_history))
             filtered.forEach { s -> ShiftRow(s) { detailId = s.id } }
         }
         Spacer(Modifier.height(20.dp))

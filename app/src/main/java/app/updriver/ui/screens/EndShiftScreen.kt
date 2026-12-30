@@ -1,5 +1,6 @@
 package app.updriver.ui.screens
-
+import app.updriver.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -34,6 +36,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.updriver.ui.Fmt
+import app.updriver.ui.kmText
+import app.updriver.ui.durText
 import app.updriver.ui.ScreenVm
 import app.updriver.ui.shareOf
 import androidx.compose.ui.tooling.preview.Preview
@@ -49,6 +53,7 @@ import app.updriver.ui.theme.UpRed
 
 @Composable
 fun EndShiftScreen(vm: ScreenVm) {
+    val ctx = LocalContext.current
     val active by vm.active.collectAsState()
     val currentVehicle by vm.vehicle.collectAsState()
     val me by vm.user.collectAsState()
@@ -79,36 +84,36 @@ fun EndShiftScreen(vm: ScreenVm) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.navigate("active") }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
-            Text("Finalizar turno", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            IconButton(onClick = { vm.navigate("active") }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back)) }
+            Text(stringResource(R.string.act_end_shift), fontWeight = FontWeight.Bold, fontSize = 18.sp)
         }
 
         UpCard {
-            Text("Resumo da jornada", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(stringResource(R.string.end_summary), fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Spacer(Modifier.height(10.dp))
-            EndRow("Km rodados (GPS)", Fmt.km(a.km))
+            EndRow(stringResource(R.string.end_km_gps), kmText(a.km))
             val bd = app.updriver.core.RideRules.breakdown(a.km, a.track, a.rides)
-            EndRow("Km sem viagem (online)", Fmt.km(bd.livre))
-            EndRow("Km indo buscar passageiro", Fmt.km(bd.buscando))
-            EndRow("Km com passageiro", Fmt.km(bd.comPassageiro))
-            EndRow("Duração total", Fmt.dur(a.totalSec))
-            EndRow("Corridas concluídas", "${app.updriver.core.RideRules.completedCount(a.rides)} · ${Fmt.brl(a.revenue)}")
-            EndRow("Tempo em viagem", Fmt.dur(a.tripSec))
-            EndRow("Custos lançados no turno", Fmt.brl(a.fuelSpent + a.otherSpent))
+            EndRow(stringResource(R.string.end_km_free), kmText(bd.livre))
+            EndRow(stringResource(R.string.end_km_pickup), kmText(bd.buscando))
+            EndRow(stringResource(R.string.end_km_with), kmText(bd.comPassageiro))
+            EndRow(stringResource(R.string.end_total_duration), durText(a.totalSec))
+            EndRow(stringResource(R.string.end_rides_done), stringResource(R.string.fmt_count_brl, app.updriver.core.RideRules.completedCount(a.rides), Fmt.brl(a.revenue)))
+            EndRow(stringResource(R.string.end_trip_time), durText(a.tripSec))
+            EndRow(stringResource(R.string.end_logged_costs), Fmt.brl(a.fuelSpent + a.otherSpent))
             if (fixed > 0) EndRow(
-                if (share < 100) "Custo fixo do veículo · sua parte ($share%)" else "Custos fixos do veículo (dia)",
+                if (share < 100) stringResource(R.string.end_fixed_mine, share) else stringResource(R.string.end_fixed_day),
                 Fmt.brl(fixed)
             )
         }
 
         UpCard {
-            Text("Fechamento", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(stringResource(R.string.end_closing), fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Spacer(Modifier.height(12.dp))
-            UpField(revenue, { revenue = it }, "Faturamento total", keyboardType = KeyboardType.Decimal, suffix = "R$")
+            UpField(revenue, { revenue = it }, stringResource(R.string.end_revenue), keyboardType = KeyboardType.Decimal, suffix = "R$")
             Spacer(Modifier.height(10.dp))
-            UpField(odoEnd, { odoEnd = it }, "Odômetro final", keyboardType = KeyboardType.Decimal, suffix = "km")
+            UpField(odoEnd, { odoEnd = it }, stringResource(R.string.end_odometer), keyboardType = KeyboardType.Decimal, suffix = "km")
             Spacer(Modifier.height(10.dp))
-            UpField(note, { note = it }, "Observações", placeholder = "Dia movimentado, muitos aeroportos…", singleLine = false)
+            UpField(note, { note = it }, stringResource(R.string.common_notes), placeholder = stringResource(R.string.end_notes_hint), singleLine = false)
             if (error != null) {
                 Spacer(Modifier.height(8.dp))
                 Text(error!!, color = UpRed, fontSize = 13.sp)
@@ -116,29 +121,29 @@ fun EndShiftScreen(vm: ScreenVm) {
         }
 
         GradientHero {
-            Text("LUCRO PROJETADO", color = UpInk.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(stringResource(R.string.end_projected), color = UpInk.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Spacer(Modifier.height(4.dp))
             Text(Fmt.brl(profit), color = UpInk, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                EndMini("Combustível", Fmt.brl(fuel), Modifier.weight(1f))
-                EndMini("Outros", Fmt.brl(other), Modifier.weight(1f))
+                EndMini(stringResource(R.string.cat_combustivel), Fmt.brl(fuel), Modifier.weight(1f))
+                EndMini(stringResource(R.string.cat_outros), Fmt.brl(other), Modifier.weight(1f))
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                EndMini("R$/km", Fmt.brl(if (a.km > 0.01) rev / a.km else 0.0), Modifier.weight(1f))
-                EndMini("R$/hora", Fmt.brl(if (hours > 0.01) profit / hours else 0.0), Modifier.weight(1f))
+                EndMini(stringResource(R.string.common_per_km), Fmt.brl(if (a.km > 0.01) rev / a.km else 0.0), Modifier.weight(1f))
+                EndMini(stringResource(R.string.common_per_hour), Fmt.brl(if (hours > 0.01) profit / hours else 0.0), Modifier.weight(1f))
             }
         }
 
-        UpButton("Confirmar finalização", onClick = {
+        UpButton(stringResource(R.string.end_confirm), onClick = {
             if (revenue.isBlank() || rev < 0) {
-                error = "Informe o faturamento total do turno."
+                error = ctx.getString(R.string.end_err_revenue)
             } else {
                 vm.endShift(rev, odoEnd.replace(",", ".").toDoubleOrNull(), note)
             }
         }, gradient = true, icon = Icons.Filled.CheckCircle)
-        UpButton("Voltar ao turno", { vm.navigate("active") })
+        UpButton(stringResource(R.string.end_back), { vm.navigate("active") })
         Spacer(Modifier.height(20.dp))
     }
 }

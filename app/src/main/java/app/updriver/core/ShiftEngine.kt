@@ -1,5 +1,5 @@
 package app.updriver.core
-
+import app.updriver.R
 import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Location
@@ -329,7 +329,7 @@ class ShiftEngine(
                     System.currentTimeMillis() - lastFixAt > 15_000 && tickCount > 15
                 ) {
                     _state.value = s.copy(gpsAvailable = false)
-                    _events.tryEmit("GPS sem sinal — km pausados até o sinal voltar")
+                    _events.tryEmit(appContext.getString(R.string.msg_gps_lost))
                 }
                 if (tickCount % 5 == 0) flush(force = false)
             }

@@ -1,5 +1,6 @@
 package app.updriver.ui.screens
-
+import app.updriver.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,6 +59,7 @@ import app.updriver.ui.theme.UpRed
 
 @Composable
 fun SyncScreen(vm: ScreenVm) {
+    val ctx = LocalContext.current
     val serverOn by vm.sync.serverOn.collectAsState()
     val peers by vm.sync.peers.collectAsState()
     val status by vm.sync.status.collectAsState()
@@ -98,18 +101,18 @@ fun SyncScreen(vm: ScreenVm) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { vm.navigate("profile") }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.primary)
             }
-            Text("Sincronizar aparelhos", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text(stringResource(R.string.sync_title), fontWeight = FontWeight.Bold, fontSize = 20.sp)
         }
 
         UpCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Aceitar conexões", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(stringResource(R.string.sync_accept), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Text(
-                        if (serverOn) "Servidor aberto na porta ${SyncManager.PORT} enquanto esta tela estiver ativa."
-                        else "Neste aparelho o servidor fica fechado: ele só abre com a tela aberta e este item ligado.",
+                        if (serverOn) stringResource(R.string.sync_server_on, SyncManager.PORT)
+                        else stringResource(R.string.sync_server_off),
                         fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -122,35 +125,35 @@ fun SyncScreen(vm: ScreenVm) {
             Spacer(Modifier.height(12.dp))
             if (vm.sync.keyRotated) {
                 Text(
-                    "Seu código de pareamento ficou mais longo nesta versão. Os aparelhos já pareados precisam digitar o código novo um do outro.",
+                    stringResource(R.string.sync_key_rotated),
                     fontSize = 12.sp, color = UpRed
                 )
                 Spacer(Modifier.height(6.dp))
-                UpButton("Entendi", { vm.sync.ackKeyRotation() })
+                UpButton(stringResource(R.string.sync_got_it), { vm.sync.ackKeyRotation() })
                 Spacer(Modifier.height(12.dp))
             }
-            Text("Código de pareamento deste aparelho", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.sync_pairing_code_label), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(vm.sync.pairingCode, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(6.dp))
                 IconButton(onClick = {
                     clipboard.setText(AnnotatedString(vm.sync.pairingCode))
-                    vm.toast("Código copiado")
+                    vm.toast(ctx.getString(R.string.sync_code_copied))
                 }) {
-                    Icon(Icons.Filled.ContentCopy, "Copiar código", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Filled.ContentCopy, stringResource(R.string.sync_copy_code), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                 }
             }
             Text(
-                "Quem sincronizar com este aparelho precisa informar este código. Sem ele, ninguém na rede lê ou grava seus dados. Depois de 8 códigos errados o aparelho fica bloqueado por 15 minutos.",
+                stringResource(R.string.sync_code_body),
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        SectionHeader("Aparelhos")
+        SectionHeader(stringResource(R.string.sync_devices))
         UpCard {
             if (peers.isEmpty()) {
                 Text(
-                    "Nenhum aparelho encontrado. Ligue o servidor no outro aparelho e deixe os dois na mesma rede Wi-Fi, ou adicione o endereço manualmente.",
+                    stringResource(R.string.sync_no_peers),
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -158,45 +161,45 @@ fun SyncScreen(vm: ScreenVm) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(p.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                        Text(p.address + if (p.paired) " · pareado" else " · sem código", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(if (p.paired) R.string.sync_peer_paired else R.string.sync_peer_unpaired, p.address), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (p.paired) {
-                        UpButton("Sincronizar", { vm.syncWith(p) }, Modifier.widthIn(min = 96.dp, max = 136.dp), inline = true)
+                        UpButton(stringResource(R.string.sync_now), { vm.syncWith(p) }, Modifier.widthIn(min = 96.dp, max = 136.dp), inline = true)
                         Spacer(Modifier.width(6.dp))
-                        UpButton("Esquecer", { vm.sync.forgetPeer(p.address) }, Modifier.widthIn(min = 96.dp, max = 136.dp), danger = true, inline = true)
+                        UpButton(stringResource(R.string.sync_forget), { vm.sync.forgetPeer(p.address) }, Modifier.widthIn(min = 96.dp, max = 136.dp), danger = true, inline = true)
                     } else {
-                        UpButton("Parear", { pairPeer = p; pairCode = ""; pairError = null }, Modifier.widthIn(min = 96.dp, max = 136.dp), inline = true)
+                        UpButton(stringResource(R.string.sync_pair), { pairPeer = p; pairCode = ""; pairError = null }, Modifier.widthIn(min = 96.dp, max = 136.dp), inline = true)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
             }
         }
 
-        SectionHeader("Adicionar manualmente")
+        SectionHeader(stringResource(R.string.sync_add_manual))
         UpCard {
             Text(
-                "Use quando a busca automática não encontrar o outro aparelho (redes diferentes ou emuladores). Endereço no formato ip:porta.",
+                stringResource(R.string.sync_manual_body),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(10.dp))
-            UpField(addr, { addr = it }, "Endereço (ex.: 192.168.0.12:8765)")
+            UpField(addr, { addr = it }, stringResource(R.string.sync_address))
             Spacer(Modifier.height(10.dp))
-            UpField(code, { code = it }, "Código do outro aparelho")
+            UpField(code, { code = it }, stringResource(R.string.sync_other_code))
             Spacer(Modifier.height(10.dp))
-            UpField(name, { name = it }, "Nome (opcional)")
+            UpField(name, { name = it }, stringResource(R.string.sync_name_optional))
             if (error != null) {
                 Spacer(Modifier.height(8.dp))
                 Text(error!!, color = UpRed, fontSize = 13.sp)
             }
             Spacer(Modifier.height(12.dp))
-            UpButton("Adicionar aparelho", onClick = {
+            UpButton(stringResource(R.string.sync_add_device), onClick = {
                 val parts = addr.trim().split(":")
                 val host = parts.getOrNull(0)?.trim() ?: ""
                 val port = parts.getOrNull(1)?.trim()?.toIntOrNull()
                 val norm = vm.sync.normalizeCode(code)
                 when {
-                    host.isEmpty() || port == null -> error = "Informe endereço e porta, ex.: 192.168.0.12:8765"
-                    norm == null -> error = "O código tem 16 caracteres (4 grupos de 4). Confira o que aparece no outro aparelho."
+                    host.isEmpty() || port == null -> error = ctx.getString(R.string.sync_err_address)
+                    norm == null -> error = ctx.getString(R.string.sync_err_code)
                     else -> {
                         error = null
                         vm.sync.addManualPeer(host, port, norm, name.trim().ifEmpty { host })
@@ -214,18 +217,18 @@ fun SyncScreen(vm: ScreenVm) {
 
     val p = pairPeer
     if (p != null) {
-        UpSheet("Parear com ${p.name}", { pairPeer = null }) {
-            Text("Digite o código de pareamento mostrado em ${p.name}.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        UpSheet(stringResource(R.string.sync_sheet_title, p.name), { pairPeer = null }) {
+            Text(stringResource(R.string.sync_sheet_body, p.name), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(12.dp))
-            UpField(pairCode, { pairCode = it }, "Código")
+            UpField(pairCode, { pairCode = it }, stringResource(R.string.sync_code))
             if (pairError != null) {
                 Spacer(Modifier.height(8.dp))
                 Text(pairError!!, color = UpRed, fontSize = 13.sp)
             }
             Spacer(Modifier.height(16.dp))
-            UpButton("Salvar código", onClick = {
+            UpButton(stringResource(R.string.sync_save_code), onClick = {
                 val norm = vm.sync.normalizeCode(pairCode)
-                if (norm == null) pairError = "O código tem 16 caracteres (4 grupos de 4)."
+                if (norm == null) pairError = ctx.getString(R.string.sync_err_code_short)
                 else {
                     vm.sync.addManualPeer(p.host, p.port, norm, p.name)
                     pairPeer = null

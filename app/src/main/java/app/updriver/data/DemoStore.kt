@@ -65,9 +65,9 @@ class DemoStore internal constructor(private val db: AppDatabase, private val jo
         val userId = db.users().insert(
             User(
                 gid = DEMO_USER_GID,
-                name = "Carlos Silva", email = "carlos.silva@email.com",
+                name = "Carlos Silva", email = DEMO_EMAIL,
                 phone = "(11) 98765-4321", city = "São Paulo, SP",
-                passHash = Auth.hashAsync("demo123", salt), salt = salt, goalDaily = 600.0
+                passHash = Auth.hashAsync(DEMO_PASS, salt), salt = salt, goalDaily = 600.0
             )
         )
         val vehicleId = db.vehicles().insert(
@@ -206,7 +206,9 @@ class DemoStore internal constructor(private val db: AppDatabase, private val jo
     }
 
     companion object {
-        const val DEMO_USER_GID = "00000000-0000-4000-8000-000000000001"
+        const val DEMO_EMAIL = "carlos.silva@email.com"
+const val DEMO_PASS = "demo123"
+const val DEMO_USER_GID = "00000000-0000-4000-8000-000000000001"
         const val DEMO_VEHICLE_GID = "00000000-0000-4000-8000-000000000002"
         fun demoGid(key: String): String = java.util.UUID.nameUUIDFromBytes("updriver-demo:$key".toByteArray()).toString()
     }

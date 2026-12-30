@@ -1,5 +1,6 @@
 package app.updriver.ui.screens
-
+import app.updriver.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +43,7 @@ import app.updriver.ui.theme.UpRed
 
 @Composable
 fun MarginScreen(vm: ScreenVm) {
+    val ctx = LocalContext.current
     val prefs by vm.prefs.collectAsState()
     var perKm by remember { mutableStateOf(Fmt.num(prefs.marginPerKm, 2)) }
     var perHour by remember { mutableStateOf(Fmt.num(prefs.marginPerHour, 2)) }
@@ -57,69 +60,67 @@ fun MarginScreen(vm: ScreenVm) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { vm.navigate("profile") }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
             }
-            Text("Margem de lucro", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(stringResource(R.string.margin_title), fontWeight = FontWeight.Bold, fontSize = 18.sp)
         }
 
         UpCard {
             Text(
-                "O semáforo das ofertas (balão flutuante e lista de ofertas) segue estes mínimos. " +
-                    "A oferta só é ACEITAR quando bate os dois valores juntos — ou quando a hora é excelente " +
-                    "e o km ainda paga a exceção. O custo do seu veículo continua aparecendo como referência.",
+                stringResource(R.string.margin_body),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         UpCard {
-            Text("Regra principal", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(stringResource(R.string.margin_main_rule), fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Spacer(Modifier.height(10.dp))
-            UpField(perKm, { perKm = it }, "Mínimo por km", keyboardType = KeyboardType.Decimal, suffix = "R$/km")
+            UpField(perKm, { perKm = it }, stringResource(R.string.margin_min_km), keyboardType = KeyboardType.Decimal, suffix = stringResource(R.string.common_per_km))
             Spacer(Modifier.height(10.dp))
-            UpField(perHour, { perHour = it }, "Mínimo por hora", keyboardType = KeyboardType.Decimal, suffix = "R$/h")
+            UpField(perHour, { perHour = it }, stringResource(R.string.margin_min_hour), keyboardType = KeyboardType.Decimal, suffix = stringResource(R.string.margin_min_hour_suffix))
             Spacer(Modifier.height(12.dp))
-            Text("Exceção: hora excelente", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(stringResource(R.string.margin_exception), fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Spacer(Modifier.height(6.dp))
             Text(
-                "Se a oferta pagar pelo menos este valor por hora, aceita um km menor:",
+                stringResource(R.string.margin_exception_note),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(10.dp))
-            UpField(greatHour, { greatHour = it }, "Hora excelente a partir de", keyboardType = KeyboardType.Decimal, suffix = "R$/h")
+            UpField(greatHour, { greatHour = it }, stringResource(R.string.margin_great_from), keyboardType = KeyboardType.Decimal, suffix = stringResource(R.string.margin_min_hour_suffix))
             Spacer(Modifier.height(10.dp))
-            UpField(relaxKm, { relaxKm = it }, "Km aceito na exceção", keyboardType = KeyboardType.Decimal, suffix = "R$/km")
+            UpField(relaxKm, { relaxKm = it }, stringResource(R.string.margin_relax_km), keyboardType = KeyboardType.Decimal, suffix = stringResource(R.string.common_per_km))
         }
 
         val pk = parse(perKm); val ph = parse(perHour); val gh = parse(greatHour); val rk = parse(relaxKm)
         UpCard {
-            Text("Como fica a decisão", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(stringResource(R.string.margin_decision), fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Spacer(Modifier.height(8.dp))
             if (pk != null && ph != null && gh != null && rk != null) {
                 Text(
-                    "ACEITAR: ≥ ${Fmt.brl(pk)}/km e ≥ ${Fmt.brl(ph)}/hora",
+                    stringResource(R.string.margin_accept_line, Fmt.brl(pk), Fmt.brl(ph)),
                     fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = UpGreen
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "ACEITAR (exceção): ≥ ${Fmt.brl(gh)}/hora com ≥ ${Fmt.brl(rk)}/km",
+                    stringResource(R.string.margin_exception_line, Fmt.brl(gh), Fmt.brl(rk)),
                     fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = UpGreen
                 )
                 Spacer(Modifier.height(4.dp))
-                Text("RECUSAR: qualquer oferta fora dessas duas condições", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = UpRed)
+                Text(stringResource(R.string.margin_refuse_line), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = UpRed)
             } else {
-                Text("Preencha os quatro valores com números válidos.", fontSize = 13.sp, color = UpRed)
+                Text(stringResource(R.string.margin_fill_four), fontSize = 13.sp, color = UpRed)
             }
         }
 
         if (error != null) Text(error!!, color = UpRed, fontSize = 13.sp)
 
-        UpButton("Salvar margem", onClick = {
+        UpButton(stringResource(R.string.margin_save), onClick = {
             val a = parse(perKm); val b = parse(perHour); val c = parse(greatHour); val d = parse(relaxKm)
             when {
                 a == null || b == null || c == null || d == null || a <= 0 || b <= 0 || c <= 0 || d <= 0 ->
-                    error = "Informe os quatro valores com números maiores que zero."
-                d > a -> error = "O km da exceção não pode ser maior que o mínimo por km."
-                c < b -> error = "A hora excelente não pode ser menor que o mínimo por hora."
+                    error = ctx.getString(R.string.margin_err_four)
+                d > a -> error = ctx.getString(R.string.margin_err_relax)
+                c < b -> error = ctx.getString(R.string.margin_err_hour)
                 else -> {
                     error = null
                     vm.setMargin(a, b, c, d)

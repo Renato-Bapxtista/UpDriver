@@ -1,5 +1,7 @@
 package app.updriver.ui
 
+import app.updriver.R
+import androidx.compose.ui.res.stringResource
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -30,6 +32,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -55,18 +58,19 @@ import app.updriver.ui.screens.SyncScreen
 import app.updriver.ui.screens.VehicleScreen
 import app.updriver.ui.theme.UpGreen
 
-private data class Tab(val route: String, val label: String, val icon: ImageVector)
+private data class Tab(val route: String, val labelId: Int, val icon: ImageVector)
 
 private val TABS = listOf(
-    Tab("dashboard", "Início", Icons.Filled.Dashboard),
-    Tab("shifts", "Turnos", Icons.Filled.WorkHistory),
-    Tab("expenses", "Custos", Icons.Filled.ReceiptLong),
-    Tab("vehicle", "Veículo", Icons.Filled.DirectionsCar),
-    Tab("profile", "Perfil", Icons.Filled.Person)
+    Tab("dashboard", R.string.nav_dashboard, Icons.Filled.Dashboard),
+    Tab("shifts", R.string.nav_shifts, Icons.Filled.WorkHistory),
+    Tab("expenses", R.string.nav_expenses, Icons.Filled.ReceiptLong),
+    Tab("vehicle", R.string.nav_vehicle, Icons.Filled.DirectionsCar),
+    Tab("profile", R.string.nav_profile, Icons.Filled.Person)
 )
 
 @Composable
 fun UpDriverRoot(vm: ScreenVm) {
+    val ctx = LocalContext.current
     val route by vm.route.collectAsStateWithLifecycle()
     val prefs by vm.prefs.collectAsStateWithLifecycle()
     val active by vm.active.collectAsStateWithLifecycle()
@@ -129,7 +133,7 @@ fun UpDriverRoot(vm: ScreenVm) {
                             onClick = { vm.navigate(tab.route) },
                             icon = {
                                 Box {
-                                    Icon(tab.icon, tab.label, modifier = Modifier.size(23.dp))
+                                    Icon(tab.icon, stringResource(tab.labelId), modifier = Modifier.size(23.dp))
                                     if (tab.route == "dashboard" && active != null) {
                                         Box(
                                             Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(UpGreen)
@@ -137,7 +141,7 @@ fun UpDriverRoot(vm: ScreenVm) {
                                     }
                                 }
                             },
-                            label = { Text(tab.label, fontSize = 10.sp) },
+                            label = { Text(stringResource(tab.labelId), fontSize = 10.sp) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.primary,
                                 selectedTextColor = MaterialTheme.colorScheme.primary,

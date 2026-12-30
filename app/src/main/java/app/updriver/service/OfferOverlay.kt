@@ -1,5 +1,6 @@
 package app.updriver.service
-
+import app.updriver.R
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -40,13 +41,13 @@ object OfferOverlay {
                 setOnClickListener { dismiss() }
             }
             val title = TextView(context).apply {
-                text = (if (good) "ACEITAR" else "RECUSAR") + " · " + n(value)
+                text = context.getString(if (good) R.string.overlay_accept else R.string.overlay_refuse) + " · " + n(value)
                 setTextColor(ink)
                 textSize = 22f
                 typeface = android.graphics.Typeface.DEFAULT_BOLD
             }
             val detail = TextView(context).apply {
-                text = n(perKm) + "/km · " + n(perHour) + "/h · lucro " + n(profit)
+                text = context.getString(R.string.overlay_detail, n(perKm), n(perHour), n(profit))
                 setTextColor(ink)
                 textSize = 15f
             }
@@ -54,7 +55,7 @@ object OfferOverlay {
             root.addView(detail)
             if (noShift) {
                 root.addView(TextView(context).apply {
-                    text = "SEM TURNO ABERTO · OFERTA GUARDADA NA LISTA"
+                    text = context.getString(R.string.overlay_no_shift)
                     setTextColor(ink)
                     textSize = 12f
                 })

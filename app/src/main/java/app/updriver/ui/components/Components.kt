@@ -1,5 +1,6 @@
 package app.updriver.ui.components
-
+import app.updriver.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -366,7 +367,7 @@ private fun SheetColumn(title: String, onDismiss: () -> Unit, content: @Composab
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, "Fechar") }
+            IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, stringResource(R.string.common_close)) }
         }
         Spacer(Modifier.height(14.dp))
         content()
@@ -385,6 +386,6 @@ fun ConfirmDialog(title: String, text: String, confirmLabel: String, onConfirm: 
                 Text(confirmLabel, color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
     )
 }

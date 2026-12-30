@@ -1,5 +1,6 @@
 package app.updriver.ui.screens
-
+import app.updriver.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -44,25 +46,36 @@ private val STAMP = DateTimeFormatter.ofPattern("dd/MM HH:mm")
 private fun stamp(at: Long): String =
     Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(STAMP)
 
-private fun label(e: ChangeLog): String {
+// "Corrida adicionada", "Custo adicionado": o verbo segue o gênero de quem mudou.
+private val FEMININE = setOf("rides", "users", "maintenance")
+
+private fun labelIds(e: ChangeLog): Pair<Int, Int> {
     val subject = when (e.tableName) {
-        "expenses" -> "Custo"
-        "maintenance" -> "Manutenção"
-        "vehicles" -> "Veículo"
-        "vehicle_drivers" -> "Acesso ao veículo"
-        "shifts" -> "Turno"
-        "points" -> "Ponto da rota"
-        "rides" -> "Corrida"
-        "users" -> "Conta"
-        else -> e.tableName
+        "expenses" -> R.string.hist_subject_expense
+        "maintenance" -> R.string.cat_manutencao
+        "vehicles" -> R.string.nav_vehicle
+        "vehicle_drivers" -> R.string.hist_subject_access
+        "shifts" -> R.string.hist_subject_shift
+        "points" -> R.string.hist_subject_point
+        "rides" -> R.string.hist_subject_ride
+        "users" -> R.string.hist_subject_user
+        else -> 0
     }
+    val fem = e.tableName in FEMININE
     val verb = when {
-        e.tableName == "vehicle_drivers" -> if (e.op == "delete") "removido" else "concedido"
-        e.op == "delete" -> "excluído"
-        e.before == null -> "adicionado"
-        else -> "atualizado"
+        e.tableName == "vehicle_drivers" -> if (e.op == "delete") R.string.hist_verb_revoked else R.string.hist_verb_granted
+        e.op == "delete" -> if (fem) R.string.hist_verb_deleted_f else R.string.hist_verb_deleted
+        e.before == null -> if (fem) R.string.hist_verb_added_f else R.string.hist_verb_added
+        else -> if (fem) R.string.hist_verb_updated_f else R.string.hist_verb_updated
     }
-    return "$subject $verb"
+    return subject to verb
+}
+
+@Composable
+private fun label(e: ChangeLog): String {
+    val (subjectId, verbId) = labelIds(e)
+    val subject = if (subjectId == 0) e.tableName else stringResource(subjectId)
+    return stringResource(R.string.hist_line, subject, stringResource(verbId))
 }
 
 @Composable
@@ -73,15 +86,15 @@ fun HistoryScreen(vm: ScreenVm) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.navigate("profile") }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
-            Text("Histórico de alterações", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            IconButton(onClick = { vm.navigate("profile") }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back)) }
+            Text(stringResource(R.string.hist_title), fontWeight = FontWeight.Bold, fontSize = 18.sp)
         }
         Text(
-            "Cada mudança fica registrada neste aparelho. Alterações recentes podem ser desfeitas; o registro também alimenta a sincronização entre aparelhos.",
+            stringResource(R.string.hist_body),
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         if (entries.isEmpty()) {
-            UpCard { Text("Nenhuma alteração registrada ainda.", fontSize = 13.sp) }
+            UpCard { Text(stringResource(R.string.hist_empty), fontSize = 13.sp) }
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(entries, key = { it.id }) { e ->
@@ -93,8 +106,8 @@ fun HistoryScreen(vm: ScreenVm) {
                             Text(stamp(e.at), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         when {
-                            e.undone -> Text("Desfeito", fontSize = 12.sp, color = UpAmber, fontWeight = FontWeight.SemiBold)
-                            vm.canUndo(e) -> UpButton("Desfazer", { vm.undo(e.id) }, Modifier.widthIn(min = 104.dp, max = 168.dp), inline = true)
+                            e.undone -> Text(stringResource(R.string.hist_undone), fontSize = 12.sp, color = UpAmber, fontWeight = FontWeight.SemiBold)
+                            vm.canUndo(e) -> UpButton(stringResource(R.string.common_undo), { vm.undo(e.id) }, Modifier.widthIn(min = 104.dp, max = 168.dp), inline = true)
                         }
                     }
                 }

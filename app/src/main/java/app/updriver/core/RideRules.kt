@@ -1,5 +1,6 @@
 package app.updriver.core
 
+import app.updriver.R
 import app.updriver.data.Ride
 import app.updriver.data.RoutePoint
 
@@ -18,13 +19,14 @@ object RideRules {
     fun completedCount(rides: List<Ride>): Int = rides.count { it.status == CONCLUIDA }
     fun isOpen(status: String): Boolean = status == BUSCANDO || status == EM_VIAGEM
 
-    fun label(status: String): String = when (status) {
-        BUSCANDO -> "Indo buscar"
-        EM_VIAGEM -> "Em viagem"
-        CONCLUIDA -> "Concluída"
-        CANCELADA_MOTORISTA -> "Cancelada · motorista"
-        CANCELADA_PASSAGEIRO -> "Cancelada · passageiro"
-        else -> status
+    // 0 = estado que não é do app: a tela mostra o texto cru em vez de inventar rótulo.
+    fun labelId(status: String): Int = when (status) {
+        BUSCANDO -> R.string.ride_searching
+        EM_VIAGEM -> R.string.status_trip
+        CONCLUIDA -> R.string.ride_done
+        CANCELADA_MOTORISTA -> R.string.ride_cancelled_driver
+        CANCELADA_PASSAGEIRO -> R.string.ride_cancelled_passenger
+        else -> 0
     }
 
     // Soma os passos GPS cujo instante cai em (from, to]; to = null conta até o último ponto.

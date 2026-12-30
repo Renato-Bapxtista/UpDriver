@@ -1,5 +1,6 @@
 package app.updriver.ui.screens
-
+import app.updriver.R
+import androidx.compose.ui.res.stringResource
 import android.app.DatePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -54,7 +55,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import app.updriver.ui.preview.PreviewFrame
 import app.updriver.ui.preview.PreviewVm
 import app.updriver.ui.components.CategoryBadge
-import app.updriver.ui.components.ChartLegend
+import app.updriver.ui.components.DonutWithLegend
 import app.updriver.ui.components.ConfirmDialog
 import app.updriver.ui.components.DonutChart
 import app.updriver.ui.components.EmptyState
@@ -102,29 +103,29 @@ fun ExpensesScreen(vm: ScreenVm) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Custos", fontWeight = FontWeight.Bold, fontSize = 22.sp, modifier = Modifier.weight(1f))
-                IconButton(onClick = { vm.setExpMonth(prefs.expMonthOffset - 1) }) { Icon(Icons.Filled.ChevronLeft, "Mês anterior") }
+                Text(stringResource(R.string.nav_expenses), fontWeight = FontWeight.Bold, fontSize = 22.sp, modifier = Modifier.weight(1f))
+                IconButton(onClick = { vm.setExpMonth(prefs.expMonthOffset - 1) }) { Icon(Icons.Filled.ChevronLeft, stringResource(R.string.exp_prev_month)) }
                 Text(Fmt.monthLabel(prefs.expMonthOffset), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 IconButton(
                     onClick = { vm.setExpMonth(prefs.expMonthOffset + 1) },
                     enabled = prefs.expMonthOffset < 0
-                ) { Icon(Icons.Filled.ChevronRight, "Próximo mês") }
+                ) { Icon(Icons.Filled.ChevronRight, stringResource(R.string.exp_next_month)) }
             }
 
             GradientHero {
-                Text("TOTAL DO MÊS", color = UpInk.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text(stringResource(R.string.exp_total_month), color = UpInk.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Spacer(Modifier.height(4.dp))
                 Text(Fmt.brl(total), color = UpInk, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ExpMini("Lançamentos", "${monthExp.size}", Modifier.weight(1f))
-                    ExpMini("Média/dia", Fmt.brl(total / daysElapsed.coerceAtLeast(1)), Modifier.weight(1f))
+                    ExpMini(stringResource(R.string.exp_entries), monthExp.size.toString(), Modifier.weight(1f))
+                    ExpMini(stringResource(R.string.exp_avg_per_day), Fmt.brl(total / daysElapsed.coerceAtLeast(1)), Modifier.weight(1f))
                 }
             }
 
-            UpField(query, { query = it }, "Buscar custo", leadingIcon = Icons.Filled.Search)
+            UpField(query, { query = it }, stringResource(R.string.exp_search), leadingIcon = Icons.Filled.Search)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                UpChip("Todas", prefs.expCategory == "todas", { vm.setExpCategory("todas") })
+                UpChip(stringResource(R.string.exp_filter_all), prefs.expCategory == "todas", { vm.setExpCategory("todas") })
                 CATEGORIES.forEach { c ->
                     UpChip(catLabel(c), prefs.expCategory == c, { vm.setExpCategory(c) }, color = catColor(c))
                 }
@@ -132,23 +133,17 @@ fun ExpensesScreen(vm: ScreenVm) {
 
             if (slices.isNotEmpty()) {
                 UpCard {
-                    SectionHeader("Por categoria")
+                    SectionHeader(stringResource(R.string.exp_by_category))
                     Spacer(Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        DonutChart(slices, Fmt.brl(total), "no mês", sizeDp = 140.dp) { i ->
-                            vm.setExpCategory(CATEGORIES.first { catLabel(it) == slices[i].label })
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        ChartLegend(slices, Modifier.weight(1f)) { i ->
-                            vm.setExpCategory(CATEGORIES.first { catLabel(it) == slices[i].label })
-                        }
+                    DonutWithLegend(slices, Fmt.brl(total), stringResource(R.string.exp_in_month), sizeDp = 140.dp) { i ->
+                        vm.setExpCategory(slices[i].category)
                     }
                 }
             }
 
-            SectionHeader("${filtered.size} ${if (filtered.size == 1) "lançamento" else "lançamentos"}")
+            SectionHeader(stringResource(if (filtered.size == 1) R.string.exp_one else R.string.exp_many, filtered.size))
             if (filtered.isEmpty()) {
-                EmptyState(Icons.Filled.ReceiptLong, "Nenhum custo encontrado", "Toque em + para lançar um custo deste mês.")
+                EmptyState(Icons.Filled.ReceiptLong, stringResource(R.string.exp_empty_title), stringResource(R.string.exp_empty_sub))
             } else {
                 filtered.forEach { e -> ExpenseRow(e) { editing = e } }
             }
@@ -160,7 +155,7 @@ fun ExpensesScreen(vm: ScreenVm) {
                 .background(androidx.compose.ui.graphics.Brush.linearGradient(app.updriver.ui.theme.UpGradient))
                 .clickable { creating = true },
             contentAlignment = Alignment.Center
-        ) { Icon(Icons.Filled.Add, "Novo custo", tint = UpInk) }
+        ) { Icon(Icons.Filled.Add, stringResource(R.string.exp_new), tint = UpInk) }
     }
 
     if (creating) {
@@ -199,8 +194,9 @@ private fun ExpenseRow(e: Expense, onClick: () -> Unit) {
                 }
                 if (e.liters != null && e.pricePerLiter != null) {
                     Spacer(Modifier.height(3.dp))
+                    val tail = if (e.station.isNotBlank()) stringResource(R.string.fmt_tail, e.station) else ""
                     Text(
-                        "${Fmt.num(e.liters)} L · ${Fmt.brl(e.pricePerLiter)}/L" + if (e.station.isNotBlank()) " · ${e.station}" else "",
+                        stringResource(R.string.exp_liters_line, Fmt.num(e.liters), Fmt.brl(e.pricePerLiter), tail),
                         fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -212,6 +208,7 @@ private fun ExpenseRow(e: Expense, onClick: () -> Unit) {
 
 @Composable
 fun ExpenseSheet(vm: ScreenVm, existing: Expense?, hasActive: Boolean, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
     val context = LocalContext.current
     var desc by remember { mutableStateOf(existing?.description ?: "") }
     var amount by remember { mutableStateOf(existing?.let { Fmt.num(it.amount, 2) } ?: "") }
@@ -234,39 +231,39 @@ fun ExpenseSheet(vm: ScreenVm, existing: Expense?, hasActive: Boolean, onDismiss
         }
     }
 
-    UpSheet(if (existing == null) "Novo custo" else "Editar custo", onDismiss) {
-        UpField(desc, { desc = it }, "Descrição", placeholder = "Posto, almoço, lavagem…")
+    UpSheet(if (existing == null) stringResource(R.string.exp_new) else stringResource(R.string.exp_edit), onDismiss) {
+        UpField(desc, { desc = it }, stringResource(R.string.exp_description), placeholder = stringResource(R.string.exp_description_hint))
         Spacer(Modifier.height(10.dp))
-        UpField(amount, { amount = it }, if (parcelado) "Valor total" else "Valor", keyboardType = KeyboardType.Decimal, suffix = "R$")
+        UpField(amount, { amount = it }, if (parcelado) stringResource(R.string.exp_amount_total) else stringResource(R.string.exp_amount), keyboardType = KeyboardType.Decimal, suffix = "R$")
         if (existing == null && category != "combustivel") {
             Spacer(Modifier.height(10.dp))
-            UpChip("Parcelado", parcelado, { parcelado = !parcelado })
+            UpChip(stringResource(R.string.exp_installments), parcelado, { parcelado = !parcelado })
             if (parcelado) {
                 Spacer(Modifier.height(10.dp))
-                UpField(parcelas, { parcelas = it }, "Nº de parcelas", keyboardType = KeyboardType.Number)
+                UpField(parcelas, { parcelas = it }, stringResource(R.string.exp_installment_count), keyboardType = KeyboardType.Number)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Cada parcela vira um lançamento no mês do vencimento, a partir da data escolhida. A última parcela ajusta os centavos.",
+                    stringResource(R.string.exp_installment_note),
                     fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
         Spacer(Modifier.height(10.dp))
-        UpSelect("Categoria", CATEGORIES.map { it to catLabel(it) }, category, {
+        UpSelect(stringResource(R.string.exp_category), CATEGORIES.map { it to catLabel(it) }, category, {
             category = it
             if (it == "combustivel") parcelado = false
         })
         if (category == "combustivel") {
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                UpField(liters, { liters = it }, "Litros", keyboardType = KeyboardType.Decimal, suffix = "L", modifier = Modifier.weight(1f))
-                UpField(price, { price = it }, "Preço por litro", keyboardType = KeyboardType.Decimal, suffix = "R$", modifier = Modifier.weight(1f))
+                UpField(liters, { liters = it }, stringResource(R.string.fuel_liters), keyboardType = KeyboardType.Decimal, suffix = stringResource(R.string.suffix_liters), modifier = Modifier.weight(1f))
+                UpField(price, { price = it }, stringResource(R.string.fuel_price_per_liter), keyboardType = KeyboardType.Decimal, suffix = stringResource(R.string.suffix_brl), modifier = Modifier.weight(1f))
             }
             Spacer(Modifier.height(10.dp))
-            UpField(station, { station = it }, "Posto (opcional)", placeholder = "Shell Paulista")
+            UpField(station, { station = it }, stringResource(R.string.fuel_station), placeholder = stringResource(R.string.fuel_station_hint))
             Spacer(Modifier.height(6.dp))
             Text(
-                "Com litros e preço preenchidos, o valor é calculado automaticamente. O preço do litro do veículo passa a ser o deste posto.",
+                stringResource(R.string.exp_fuel_auto_note),
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -285,14 +282,14 @@ fun ExpenseSheet(vm: ScreenVm, existing: Expense?, hasActive: Boolean, onDismiss
             Icon(Icons.Filled.Event, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(19.dp))
             Spacer(Modifier.width(12.dp))
             Column {
-                Text("Data", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.exp_date), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(Fmt.dateBR(date), fontSize = 15.sp)
             }
         }
         if (existing == null && hasActive && !parcelado) {
             Spacer(Modifier.height(10.dp))
             UpChip(
-                if (linkShift) "Vinculado ao turno ativo" else "Vincular ao turno ativo",
+                if (linkShift) stringResource(R.string.exp_link_on) else stringResource(R.string.exp_link_off),
                 linkShift, { linkShift = !linkShift }, color = UpGreen
             )
         }
@@ -301,15 +298,15 @@ fun ExpenseSheet(vm: ScreenVm, existing: Expense?, hasActive: Boolean, onDismiss
             Text(error!!, color = UpRed, fontSize = 13.sp)
         }
         Spacer(Modifier.height(16.dp))
-        UpButton(if (existing == null) "Adicionar custo" else "Salvar alterações", onClick = {
+        UpButton(if (existing == null) stringResource(R.string.exp_add) else stringResource(R.string.exp_save), onClick = {
             val v = amount.replace(",", ".").toDoubleOrNull()
             val validDate = runCatching { LocalDate.parse(date) }.isSuccess
             val n = parcelas.trim().toIntOrNull()
             when {
-                desc.isBlank() -> error = "Informe uma descrição."
-                v == null || v <= 0 -> error = "Informe um valor válido."
-                !validDate -> error = "Data inválida (use AAAA-MM-DD)."
-                parcelado && (n == null || n < 2 || n > 60) -> error = "Informe de 2 a 60 parcelas."
+                desc.isBlank() -> error = ctx.getString(R.string.exp_err_description)
+                v == null || v <= 0 -> error = ctx.getString(R.string.common_err_value)
+                !validDate -> error = ctx.getString(R.string.exp_err_date)
+                parcelado && (n == null || n < 2 || n > 60) -> error = ctx.getString(R.string.exp_err_installments)
                 else -> {
                     val fuel = category == "combustivel"
                     val fl = if (fuel) l else null
@@ -335,15 +332,15 @@ fun ExpenseSheet(vm: ScreenVm, existing: Expense?, hasActive: Boolean, onDismiss
         }, gradient = true)
         if (existing != null) {
             Spacer(Modifier.height(10.dp))
-            UpButton("Excluir custo", { confirmDelete = true }, danger = true, icon = Icons.Filled.Delete)
+            UpButton(stringResource(R.string.exp_delete), { confirmDelete = true }, danger = true, icon = Icons.Filled.Delete)
         }
     }
 
     if (confirmDelete && existing != null) {
         ConfirmDialog(
-            "Excluir custo?",
-            "“${existing.description}” (${Fmt.brl(existing.amount)}) será removido. Você pode desfazer.",
-            "Excluir",
+            stringResource(R.string.exp_delete_title),
+            stringResource(R.string.exp_delete_body, existing.description, Fmt.brl(existing.amount)),
+            stringResource(R.string.common_delete),
             onConfirm = { confirmDelete = false; vm.deleteExpense(existing.id); onDismiss() },
             onDismiss = { confirmDelete = false },
             danger = true

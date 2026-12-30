@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
+import app.updriver.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -29,7 +31,7 @@ fun RouteMap(points: List<LatLng>, live: Boolean, dark: Boolean, modifier: Modif
     if (LocalInspectionMode.current) {
         Box(modifier.background(Color(if (dark) 0xFF101820 else 0xFFE8EEF2))) {
             Text(
-                "Rota GPS · ${points.size} pontos",
+                stringResource(R.string.map_route_line, points.size),
                 modifier = Modifier.align(Alignment.Center),
                 color = Color(if (dark) 0xFF5B7080 else 0xFF7A8C99),
                 fontSize = 12.sp

@@ -1,5 +1,6 @@
 package app.updriver.ui.screens
-
+import app.updriver.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,6 +43,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.updriver.ui.Fmt
+import app.updriver.ui.kmText
+import app.updriver.ui.durText
 import app.updriver.ui.ScreenVm
 import androidx.compose.ui.tooling.preview.Preview
 import app.updriver.ui.preview.PreviewFrame
@@ -95,50 +99,54 @@ fun ActiveShiftScreen(vm: ScreenVm) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { vm.navigate("dashboard") }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
             }
-            Text("Turno ativo", fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.act_title), fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f))
             StatusPill(a.status)
         }
 
         if (!captureOn) {
             UpCard {
-                Text("Captura de ofertas desligada", color = UpRed, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(stringResource(R.string.act_capture_off_title), color = UpRed, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 Text(
-                    "O serviço de acessibilidade do UpDriver está desativado: nenhuma oferta será lida neste turno.",
+                    stringResource(R.string.act_capture_off_body),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
                 Spacer(Modifier.height(8.dp))
-                UpButton("Ativar nas configurações", onClick = { ctx.startActivity(app.updriver.service.OfferCaptureService.settingsIntent()) }, gradient = true)
+                UpButton(stringResource(R.string.act_enable_accessibility), onClick = { ctx.startActivity(app.updriver.service.OfferCaptureService.settingsIntent()) }, gradient = true)
             }
         }
 
         GradientHero {
-            Text("KM RODADOS", color = UpInk.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(stringResource(R.string.act_km_driven), color = UpInk.copy(alpha = 0.75f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Spacer(Modifier.height(4.dp))
             Text(Fmt.num(a.km), color = UpInk, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold)
             Text(Fmt.clock(a.totalSec), color = UpInk.copy(alpha = 0.85f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActiveMini("Online", Fmt.dur(a.onlineSec), Modifier.weight(1f))
-                ActiveMini("Em viagem", Fmt.dur(a.tripSec), Modifier.weight(1f))
-                ActiveMini("Pausado", Fmt.dur(a.pausedSec), Modifier.weight(1f))
+                ActiveMini(stringResource(R.string.status_online), durText(a.onlineSec), Modifier.weight(1f))
+                ActiveMini(stringResource(R.string.status_trip), durText(a.tripSec), Modifier.weight(1f))
+                ActiveMini(stringResource(R.string.status_paused), durText(a.pausedSec), Modifier.weight(1f))
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActiveMini("Viagens", "${app.updriver.core.RideRules.completedCount(a.rides)} · ${Fmt.brl(a.revenue)}", Modifier.weight(1f))
-                ActiveMini("Combustível", Fmt.brl(fuelEstimate), Modifier.weight(1f))
+                ActiveMini(
+                    stringResource(R.string.act_rides),
+                    stringResource(R.string.fmt_count_brl, app.updriver.core.RideRules.completedCount(a.rides), Fmt.brl(a.revenue)),
+                    Modifier.weight(1f)
+                )
+                ActiveMini(stringResource(R.string.cat_combustivel), Fmt.brl(fuelEstimate), Modifier.weight(1f))
             }
         }
 
         val bd = app.updriver.core.RideRules.breakdown(a.km, a.track, a.rides)
         UpCard {
-            Text("Km por etapa (GPS)", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(stringResource(R.string.act_stage_title), fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StageKm("Sem viagem", bd.livre, Modifier.weight(1f))
-                StageKm("Indo buscar", bd.buscando, Modifier.weight(1f))
-                StageKm("Com passageiro", bd.comPassageiro, Modifier.weight(1f))
+                StageKm(stringResource(R.string.act_stage_free), bd.livre, Modifier.weight(1f))
+                StageKm(stringResource(R.string.ride_searching), bd.buscando, Modifier.weight(1f))
+                StageKm(stringResource(R.string.act_stage_with), bd.comPassageiro, Modifier.weight(1f))
             }
         }
 
@@ -150,45 +158,48 @@ fun ActiveShiftScreen(vm: ScreenVm) {
             Icon(Icons.Filled.MyLocation, null, tint = if (a.gpsAvailable) UpGreen else UpAmber, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(6.dp))
             Text(
-                if (a.gpsAvailable) "GPS real · precisão ${a.accuracy?.let { "${Fmt.num(it.toDouble(), 0)} m" } ?: "aguardando sinal"}"
-                else "GPS sem sinal — km pausados até o sinal voltar",
+                if (a.gpsAvailable) stringResource(
+                    R.string.act_gps_live,
+                    a.accuracy?.let { stringResource(R.string.fmt_meters, Fmt.num(it.toDouble(), 0)) }
+                        ?: stringResource(R.string.act_gps_waiting)
+                ) else stringResource(R.string.act_gps_nosignal),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         UpCard {
-            Text("Status do turno", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(stringResource(R.string.act_status_title), fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                UpChip("Online", a.status == "online", { vm.setStatus("online") })
-                UpChip("Em viagem", a.status == "viagem", { vm.setStatus("viagem") }, color = UpCyan)
-                UpChip("Pausado", a.status == "pausado", { vm.setStatus("pausado") }, color = UpAmber)
+                UpChip(stringResource(R.string.status_online), a.status == "online", { vm.setStatus("online") })
+                UpChip(stringResource(R.string.status_trip), a.status == "viagem", { vm.setStatus("viagem") }, color = UpCyan)
+                UpChip(stringResource(R.string.status_paused), a.status == "pausado", { vm.setStatus("pausado") }, color = UpAmber)
             }
             Spacer(Modifier.height(14.dp))
             if (!a.gpsAvailable) {
-                Text("GPS sem sinal neste local. Os km não acumulam até o sinal voltar; o tempo do turno continua contando.", fontSize = 12.sp, color = UpAmber)
+                Text(stringResource(R.string.act_gps_holds_km), fontSize = 12.sp, color = UpAmber)
             }
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            UpButton("Nova viagem", { showRide = true }, Modifier.weight(1f), icon = Icons.Filled.AddRoad)
-            UpButton("Abastecer", { showFuel = true }, Modifier.weight(1f), icon = Icons.Filled.LocalGasStation)
+            UpButton(stringResource(R.string.act_new_ride), { showRide = true }, Modifier.weight(1f), icon = Icons.Filled.AddRoad)
+            UpButton(stringResource(R.string.act_fuel), { showFuel = true }, Modifier.weight(1f), icon = Icons.Filled.LocalGasStation)
         }
         UpButton(
-            "Ofertas capturadas · ${offers.size}", { vm.navigate("offers") },
+            stringResource(R.string.act_offers_captured, offers.size), { vm.navigate("offers") },
             Modifier.fillMaxWidth(), icon = Icons.Filled.ListAlt
         )
 
         if (a.rides.isNotEmpty()) {
             UpCard {
-                SectionHeader("Viagens do turno")
+                SectionHeader(stringResource(R.string.act_shift_rides))
                 Spacer(Modifier.height(8.dp))
                 a.rides.reversed().forEach { r ->
                     val open = app.updriver.core.RideRules.isOpen(r.status)
                     val stageKm = if (open) {
                         val (bk, ck) = app.updriver.core.RideRules.rideStageKm(a.track, r)
-                        if (r.status == app.updriver.core.RideRules.BUSCANDO) " · ${Fmt.num(bk)} km indo buscar"
-                        else " · ${Fmt.num(ck)} km com passageiro"
+                        if (r.status == app.updriver.core.RideRules.BUSCANDO) stringResource(R.string.act_ride_stage_pickup, Fmt.num(bk))
+                        else stringResource(R.string.act_ride_stage_with, Fmt.num(ck))
                     } else ""
                     Column(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
@@ -197,10 +208,12 @@ fun ActiveShiftScreen(vm: ScreenVm) {
                     ) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("${r.origin} → ${r.destination}", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                Text(stringResource(R.string.route_line, r.origin, r.destination), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                                 Text(
-                                    "${r.platform} · ${Fmt.timeHM(r.at)}" +
-                                        (if (r.km > 0) " · ${Fmt.num(r.km)} km · ${r.minutes} min" else "") + stageKm,
+                                    run {
+                                        val head = stringResource(R.string.fmt_pair, r.platform, Fmt.timeHM(r.at))
+                                        if (r.km > 0) stringResource(R.string.act_ride_km_line, head, Fmt.num(r.km), r.minutes) else head
+                                    } + stageKm,
                                     fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -217,21 +230,21 @@ fun ActiveShiftScreen(vm: ScreenVm) {
                             Spacer(Modifier.height(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (r.status == app.updriver.core.RideRules.BUSCANDO) {
-                                    UpChip("Passageiro embarcou", false, { vm.advanceRide(r.id) }, color = UpCyan)
+                                    UpChip(stringResource(R.string.act_board), false, { vm.advanceRide(r.id) }, color = UpCyan)
                                 } else {
-                                    UpChip("Finalizar viagem", false, { completing = r }, color = UpGreen)
+                                    UpChip(stringResource(R.string.act_complete), false, { completing = r }, color = UpGreen)
                                 }
-                                UpChip("Cancelar", false, { cancelling = r }, color = UpRed)
+                                UpChip(stringResource(R.string.common_cancel), false, { cancelling = r }, color = UpRed)
                             }
                         }
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                Text("Toque numa viagem encerrada para editar valor ou situação.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.act_edit_ended_hint), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
-        UpButton("Finalizar turno", { vm.navigate("end") }, danger = true, icon = Icons.Filled.Flag)
+        UpButton(stringResource(R.string.act_end_shift), { vm.navigate("end") }, danger = true, icon = Icons.Filled.Flag)
         Spacer(Modifier.height(20.dp))
     }
 
@@ -258,7 +271,7 @@ private fun StageKm(label: String, km: Double, modifier: Modifier = Modifier) {
             .padding(10.dp)
     ) {
         Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(Fmt.km(km), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(kmText(km), fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -267,19 +280,19 @@ fun RideSheet(vm: ScreenVm, onDismiss: () -> Unit) {
     var platform by remember { mutableStateOf("Uber") }
     var origin by remember { mutableStateOf("") }
     var destination by remember { mutableStateOf("") }
-    UpSheet("Nova viagem", onDismiss) {
+    UpSheet(stringResource(R.string.act_new_ride), onDismiss) {
         Text(
-            "A viagem começa como “indo buscar”. Quando o passageiro embarcar, avance o estado; ao chegar ao destino, finalize com o valor recebido. Se for cancelada, registre quem cancelou e a taxa recebida.",
+            stringResource(R.string.ride_sheet_body),
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(12.dp))
-        UpSelect("Plataforma", listOf("Uber" to "Uber", "99" to "99", "inDrive" to "inDrive", "Particular" to "Particular"), platform, { platform = it })
+        UpSelect(stringResource(R.string.ride_platform), listOf("Uber" to "Uber", "99" to "99", "inDrive" to "inDrive", "Particular" to "Particular"), platform, { platform = it })
         Spacer(Modifier.height(10.dp))
-        UpField(origin, { origin = it }, "Origem", placeholder = "Av. Paulista")
+        UpField(origin, { origin = it }, stringResource(R.string.ride_origin), placeholder = stringResource(R.string.ride_origin_hint))
         Spacer(Modifier.height(10.dp))
-        UpField(destination, { destination = it }, "Destino", placeholder = "Aeroporto GRU")
+        UpField(destination, { destination = it }, stringResource(R.string.ride_destination), placeholder = stringResource(R.string.ride_destination_hint))
         Spacer(Modifier.height(16.dp))
-        UpButton("Iniciar viagem", onClick = {
+        UpButton(stringResource(R.string.ride_start), onClick = {
             vm.startRide(platform, origin.ifBlank { "—" }, destination.ifBlank { "—" })
             onDismiss()
         }, gradient = true)
@@ -288,6 +301,7 @@ fun RideSheet(vm: ScreenVm, onDismiss: () -> Unit) {
 
 @Composable
 fun FuelSheet(vm: ScreenVm, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
     val currentVehicle by vm.vehicle.collectAsState()
     var liters by remember { mutableStateOf("") }
     var price by remember { mutableStateOf(currentVehicle?.let { Fmt.num(it.fuelPrice, 2) } ?: "") }
@@ -296,33 +310,33 @@ fun FuelSheet(vm: ScreenVm, onDismiss: () -> Unit) {
     val l = liters.replace(",", ".").toDoubleOrNull()
     val p = price.replace(",", ".").toDoubleOrNull()
     val total = if (l != null && p != null && l > 0 && p > 0) l * p else null
-    UpSheet("Abastecimento", onDismiss) {
+    UpSheet(stringResource(R.string.fuel_title), onDismiss) {
         Text(
-            "Cada posto cobra um preço diferente. Informe os litros e o preço praticado neste abastecimento — o total é calculado e o preço do litro do veículo é atualizado.",
+            stringResource(R.string.fuel_sheet_body),
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            UpField(liters, { liters = it }, "Litros", keyboardType = KeyboardType.Decimal, suffix = "L", modifier = Modifier.weight(1f))
-            UpField(price, { price = it }, "Preço por litro", keyboardType = KeyboardType.Decimal, suffix = "R$", modifier = Modifier.weight(1f))
+            UpField(liters, { liters = it }, stringResource(R.string.fuel_liters), keyboardType = KeyboardType.Decimal, suffix = "L", modifier = Modifier.weight(1f))
+            UpField(price, { price = it }, stringResource(R.string.fuel_price_per_liter), keyboardType = KeyboardType.Decimal, suffix = "R$", modifier = Modifier.weight(1f))
         }
         Spacer(Modifier.height(10.dp))
-        UpField(station, { station = it }, "Posto (opcional)", placeholder = "Shell Paulista")
+        UpField(station, { station = it }, stringResource(R.string.fuel_station), placeholder = stringResource(R.string.fuel_station_hint))
         if (total != null) {
             Spacer(Modifier.height(12.dp))
-            Text("Total: ${Fmt.brl(total)}", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = UpGreen)
+            Text(stringResource(R.string.fuel_total, Fmt.brl(total)), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = UpGreen)
         }
         if (error != null) {
             Spacer(Modifier.height(8.dp))
             Text(error!!, color = UpRed, fontSize = 13.sp)
         }
         Spacer(Modifier.height(16.dp))
-        UpButton("Lançar abastecimento", onClick = {
+        UpButton(stringResource(R.string.fuel_submit), onClick = {
             when {
-                l == null || l <= 0 -> error = "Informe a quantidade de litros."
-                p == null || p <= 0 -> error = "Informe o preço por litro deste posto."
+                l == null || l <= 0 -> error = ctx.getString(R.string.fuel_err_liters)
+                p == null || p <= 0 -> error = ctx.getString(R.string.fuel_err_price)
                 else -> {
-                    val desc = if (station.isNotBlank()) "Abastecimento — ${station.trim()}" else "Abastecimento"
+                    val desc = if (station.isNotBlank()) ctx.getString(R.string.fuel_desc_with_station, station.trim()) else ctx.getString(R.string.fuel_title)
                     vm.addShiftExpense("combustivel", desc, l * p, l, p, station.trim())
                     onDismiss()
                 }

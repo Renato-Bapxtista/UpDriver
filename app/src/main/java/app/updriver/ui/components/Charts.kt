@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,12 +40,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
+import app.updriver.R
 import app.updriver.ui.Fmt
+import app.updriver.ui.theme.catLabel
 import kotlin.math.atan2
 import kotlin.math.sqrt
 
-data class Slice(val label: String, val value: Double, val color: Color)
+// carrega a categoria e não o rótulo: o texto mora em strings.xml e é resolvido na tela.
+data class Slice(val category: String, val value: Double, val color: Color)
 
 @Composable
 fun AreaChart(
@@ -225,14 +230,45 @@ fun ChartLegend(slices: List<Slice>, modifier: Modifier = Modifier, onSlice: ((I
             ) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(s.color))
                 Spacer(Modifier.width(8.dp))
-                Text(s.label, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(catLabel(s.category), fontSize = 13.sp, modifier = Modifier.weight(1f))
                 Text(Fmt.brl(s.value), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "${Fmt.num(s.value / total * 100, 0)}%",
+                    stringResource(R.string.fmt_percent, Fmt.num(s.value / total * 100, 0)),
                     fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.widthIn(min = 36.dp), textAlign = TextAlign.End
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Rosca + legenda. Com fonte grande ou tela estreita a legenda desce para baixo:
+ * ao lado ela não tem largura para o nome da categoria e o valor, e os textos se atropelam.
+ */
+@Composable
+fun DonutWithLegend(
+    slices: List<Slice>,
+    centerValue: String,
+    centerTitle: String,
+    legendSlices: List<Slice> = slices,
+    sizeDp: Dp = 168.dp,
+    onSlice: ((Int) -> Unit)? = null
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val aoLado = maxWidth >= sizeDp + 230.dp
+        if (aoLado) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                DonutChart(slices, centerValue, centerTitle, sizeDp = sizeDp, onSlice = onSlice)
+                Spacer(Modifier.width(14.dp))
+                ChartLegend(legendSlices, Modifier.weight(1f), onSlice)
+            }
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                DonutChart(slices, centerValue, centerTitle, sizeDp = sizeDp, onSlice = onSlice)
+                Spacer(Modifier.height(12.dp))
+                ChartLegend(legendSlices, Modifier.fillMaxWidth(), onSlice)
             }
         }
     }

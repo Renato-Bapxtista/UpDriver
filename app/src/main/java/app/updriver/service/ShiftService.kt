@@ -13,7 +13,8 @@ import androidx.core.content.ContextCompat
 import app.updriver.MainActivity
 import app.updriver.R
 import app.updriver.UpDriverApp
-import app.updriver.ui.Fmt
+import app.updriver.ui.Res
+import app.updriver.ui.theme.statusLabelId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,6 +25,8 @@ import kotlin.math.roundToInt
 class ShiftService : Service() {
     companion object {
         const val ACTION_TOGGLE_PAUSE = "app.updriver.TOGGLE_PAUSE"
+        // Id estável: já foi o texto do rótulo, que mudava com o idioma e criava canal fantasma.
+        const val CHANNEL_ID = "shift"
         private const val NOTIF_ID = 42
 
         fun start(context: Context) {
@@ -78,16 +81,14 @@ class ShiftService : Service() {
             this, 1, Intent(this, ShiftService::class.java).setAction(ACTION_TOGGLE_PAUSE),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val statusLabel = when (status) {
-            "viagem" -> "Em viagem"
-            "pausado" -> "Pausado"
-            else -> "Online"
-        }
-        val toggleLabel = if (status == "pausado") "Retomar" else "Pausar"
-        return NotificationCompat.Builder(this, getString(R.string.shift_channel))
+        val statusLabel = getString(statusLabelId(status))
+        val toggleLabel = getString(if (status == "pausado") R.string.notif_resume else R.string.notif_pause)
+        return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle(getString(R.string.shift_notification_title))
-            .setContentText("$statusLabel · ${Fmt.num(km)} km · ${Fmt.dur(totalSec)}")
+            .setContentTitle(getString(R.string.notif_shift_title))
+            .setContentText(
+                getString(R.string.notif_body, statusLabel, Res.km(this, km), Res.dur(this, totalSec))
+            )
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)

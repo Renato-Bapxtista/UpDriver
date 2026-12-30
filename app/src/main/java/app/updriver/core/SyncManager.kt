@@ -1,5 +1,5 @@
 package app.updriver.core
-
+import app.updriver.R
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
@@ -84,7 +84,7 @@ class SyncManager(
         server = null
         _serverOn.value = false
         portBusyUntil = System.currentTimeMillis() + 1200
-        _status.value = "Porta $PORT ocupada: ${t.javaClass.simpleName}"
+        _status.value = appContext.getString(R.string.sync_status_port_busy, PORT, t.javaClass.simpleName)
         if (serverWanted && retries < 2) {
             retries++
             scope.launch { delay(900); if (serverWanted) startServer() }
@@ -131,7 +131,7 @@ class SyncManager(
     }
 
     override fun startServer() {
-        if (!prefs.syncServerAllowed) { _status.value = "Ative \"aceitar conexões\" para abrir o servidor"; return }
+        if (!prefs.syncServerAllowed) { _status.value = appContext.getString(R.string.sync_status_enable); return }
         serverWanted = true
         if (server != null || starting) return
         starting = true
@@ -233,8 +233,8 @@ class SyncManager(
                 retries = 0
                 _serverOn.value = true
                 advertise()
-                _status.value = "Servidor ativo na porta $PORT"
-            }.onFailure { _status.value = "Falha ao abrir servidor: ${it.message}" }
+                _status.value = appContext.getString(R.string.sync_status_server_on, PORT)
+            }.onFailure { _status.value = appContext.getString(R.string.sync_status_server_start_fail, it.message) }
             starting = false
         }
     }
@@ -250,7 +250,7 @@ class SyncManager(
             portBusyUntil = System.currentTimeMillis() + 700
             synchronized(authLock) { attempts.clear() }
             _serverOn.value = false
-            _status.value = "Servidor parado"
+            _status.value = appContext.getString(R.string.sync_status_server_off)
         }
     }
 
@@ -289,7 +289,7 @@ class SyncManager(
                 call.respondText("{}", ContentType.Application.Json, HttpStatusCode.Unauthorized)
             }
             Verdict.BLOCKED -> call.respondText(
-                JSONObject().put("error", "Muitas tentativas de código: bloqueado por 15 minutos").toString(),
+                JSONObject().put("error", appContext.getString(R.string.sync_status_blocked)).toString(),
                 ContentType.Application.Json, HttpStatusCode.TooManyRequests
             )
         }
@@ -297,7 +297,7 @@ class SyncManager(
     }
 
     private fun serverError(body: String, code: Int): String =
-        runCatching { JSONObject(body).getString("error") }.getOrNull() ?: "HTTP $code no outro aparelho"
+        runCatching { JSONObject(body).getString("error") }.getOrNull() ?: appContext.getString(R.string.sync_status_http, code)
 
     private fun pointsFrom(arr: JSONArray): List<RoutePoint> {
         val pts = ArrayList<RoutePoint>(arr.length())
@@ -316,7 +316,7 @@ class SyncManager(
         }
         val listener = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(info: NsdServiceInfo) {}
-            override fun onRegistrationFailed(info: NsdServiceInfo, code: Int) { _status.value = "NSD registro falhou ($code)" }
+            override fun onRegistrationFailed(info: NsdServiceInfo, code: Int) { _status.value = appContext.getString(R.string.sync_status_nsd_fail, code) }
             override fun onServiceUnregistered(info: NsdServiceInfo) {}
             override fun onUnregistrationFailed(info: NsdServiceInfo, code: Int) {}
         }
@@ -328,7 +328,7 @@ class SyncManager(
         if (discovery != null) { refreshPeers(); return }
         multicastLock = wifi.createMulticastLock("updriver-sync").apply { setReferenceCounted(false); acquire() }
         val listener = object : NsdManager.DiscoveryListener {
-            override fun onDiscoveryStarted(type: String) { _status.value = "Procurando aparelhos na rede…" }
+            override fun onDiscoveryStarted(type: String) { _status.value = appContext.getString(R.string.sync_status_discovering) }
             override fun onServiceFound(info: NsdServiceInfo) {
                 if (info.serviceName.startsWith("UpDriver-") && !info.serviceName.endsWith(prefs.deviceId.take(4))) {
                     runCatching {
@@ -349,7 +349,7 @@ class SyncManager(
                 _peers.value = _peers.value.filter { it.name != info.serviceName || it.paired }
             }
             override fun onDiscoveryStopped(type: String) {}
-            override fun onStartDiscoveryFailed(type: String, code: Int) { _status.value = "Busca NSD falhou ($code)" }
+            override fun onStartDiscoveryFailed(type: String, code: Int) { _status.value = appContext.getString(R.string.sync_status_discovery_fail, code) }
             override fun onStopDiscoveryFailed(type: String, code: Int) {}
         }
         runCatching { nsd.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener) }
@@ -391,7 +391,7 @@ class SyncManager(
     fun syncWith(peer: Peer, onDone: (SyncResult) -> Unit) {
         scope.launch {
             val key = prefs.stringMap("peerKeys")[peer.address]
-            if (key == null) { onDone(SyncResult(0, 0, "Informe o código pareamento deste aparelho")); return@launch }
+            if (key == null) { onDone(SyncResult(0, 0, appContext.getString(R.string.sync_status_need_code))); return@launch }
             val base = "http://${peer.host}:${peer.port}"
             val cursor = prefs.longMap("peerCursors")[peer.address] ?: 0L
             runCatching {
@@ -404,7 +404,7 @@ class SyncManager(
                     val getResp = client.get("$base/changes?since=$since&device=${prefs.deviceId}") {
                         header("X-Up-Key", key)
                     }
-                    if (getResp.status == HttpStatusCode.Unauthorized) error("Código de pareamento incorreto")
+                    if (getResp.status == HttpStatusCode.Unauthorized) error(appContext.getString(R.string.sync_status_bad_code))
                     if (getResp.status != HttpStatusCode.OK) error(serverError(getResp.bodyAsText(), getResp.status.value))
                     val j = JSONObject(getResp.bodyAsText())
                     if (first == null) first = j
@@ -420,17 +420,17 @@ class SyncManager(
                         }
                     }
                     val pageMax = j.getLong("pageMax")
-                    _status.value = "Sync com ${peer.name}: recebendo… $applied alterações"
+                    _status.value = appContext.getString(R.string.sync_status_receiving, peer.name, applied)
                     if (pageMax <= since) break
                     since = pageMax
                 }
                 val j = first!!
                 for (gid in routeShifts) {
                     val r = client.get("$base/route?shiftGid=$gid") { header("X-Up-Key", key) }
-                    if (r.status == HttpStatusCode.Unauthorized) error("Código de pareamento incorreto")
+                    if (r.status == HttpStatusCode.Unauthorized) error(appContext.getString(R.string.sync_status_bad_code))
                     if (r.status != HttpStatusCode.OK) error(serverError(r.bodyAsText(), r.status.value))
                     repo.shifts.replaceRoute(gid, pointsFrom(JSONObject(r.bodyAsText()).getJSONArray("points")))
-                    _status.value = "Sync com ${peer.name}: recebendo rotas…"
+                    _status.value = appContext.getString(R.string.sync_status_receiving_routes, peer.name)
                 }
                 var pushSince = j.getLong("sinceYou")
                 var sent = 0
@@ -451,11 +451,11 @@ class SyncManager(
                         contentType(ContentType.Application.Json)
                         setBody(pushBody.toString())
                     }
-                    if (pushResp.status == HttpStatusCode.Unauthorized) error("Código de pareamento incorreto")
+                    if (pushResp.status == HttpStatusCode.Unauthorized) error(appContext.getString(R.string.sync_status_bad_code))
                     if (pushResp.status != HttpStatusCode.OK) error(serverError(pushResp.bodyAsText(), pushResp.status.value))
                     sent += list.size
                     after = JSONObject(pushResp.bodyAsText()).getLong("maxId")
-                    _status.value = "Sync com ${peer.name}: enviando… $sent alterações"
+                    _status.value = appContext.getString(R.string.sync_status_sending, peer.name, sent)
                     if (pageMax <= pushSince) break
                     pushSince = pageMax
                 }
@@ -467,18 +467,18 @@ class SyncManager(
                         contentType(ContentType.Application.Json)
                         setBody(body.toString())
                     }
-                    if (r.status == HttpStatusCode.Unauthorized) error("Código de pareamento incorreto")
+                    if (r.status == HttpStatusCode.Unauthorized) error(appContext.getString(R.string.sync_status_bad_code))
                     if (r.status != HttpStatusCode.OK) error(serverError(r.bodyAsText(), r.status.value))
                     prefs.putStringMap("pendingRoutes", prefs.stringMap("pendingRoutes") - gid)
-                    _status.value = "Sync com ${peer.name}: enviando rotas…"
+                    _status.value = appContext.getString(R.string.sync_status_sending_routes, peer.name)
                 }
                 val cursors = prefs.longMap("peerCursors").toMutableMap()
                 cursors[peer.address] = maxOf(j.getLong("maxId"), after)
                 prefs.putLongMap("peerCursors", cursors)
-                _status.value = "Sync com ${peer.name}: $applied recebidas, $sent enviadas"
+                _status.value = appContext.getString(R.string.sync_status_result, peer.name, applied, sent)
                 onDone(SyncResult(applied, sent))
             }.onFailure {
-                _status.value = "Falha no sync: ${it.message}"
+                _status.value = appContext.getString(R.string.sync_status_failed, it.message)
                 onDone(SyncResult(0, 0, it.message))
             }
         }

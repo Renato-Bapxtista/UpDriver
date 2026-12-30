@@ -12,13 +12,6 @@ object Fmt {
 
     fun brl(v: Double): String = currency.format(v)
     fun num(v: Double, dec: Int = 1): String = String.format(ptBr, "%.${dec}f", v)
-    fun km(v: Double): String = "${num(v)} km"
-
-    fun dur(sec: Int): String {
-        val h = sec / 3600
-        val m = (sec % 3600) / 60
-        return if (h > 0) "${h}h ${m}min" else "${m}min"
-    }
 
     fun clock(sec: Int): String {
         val h = sec / 3600
@@ -34,8 +27,6 @@ object Fmt {
     fun dateBR(iso: String): String = runCatching {
         LocalDate.parse(iso).format(DateTimeFormatter.ofPattern("dd/MM/yyyy", ptBr))
     }.getOrDefault(iso)
-
-    fun rides(n: Int): String = "$n ${if (n == 1) "corrida" else "corridas"}"
 
     fun dateFull(iso: String): String = runCatching {
         LocalDate.parse(iso).format(DateTimeFormatter.ofPattern("dd 'de' MMMM", ptBr))
@@ -56,13 +47,4 @@ object Fmt {
     }
 
     fun monthKey(offset: Int): String = YearMonth.now().plusMonths(offset.toLong()).toString()
-
-    fun greeting(): String {
-        val h = java.time.LocalTime.now().hour
-        return when {
-            h < 12 -> "Bom dia"
-            h < 18 -> "Boa tarde"
-            else -> "Boa noite"
-        }
-    }
 }

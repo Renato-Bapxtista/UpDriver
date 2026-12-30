@@ -84,7 +84,7 @@ class BackupStore internal constructor(private val db: AppDatabase, private val 
                 val uid = db.users().insert(
                     User(
                         name = "Conta importada", email = "importado@updriver.app",
-                        passHash = Auth.hashAsync("demo123", salt), salt = salt
+                        passHash = Auth.hashAsync(DemoStore.DEMO_PASS, salt), salt = salt
                     )
                 )
                 userIdMap[0] = uid

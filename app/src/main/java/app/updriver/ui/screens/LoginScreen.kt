@@ -1,5 +1,6 @@
 package app.updriver.ui.screens
-
+import app.updriver.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.updriver.data.DemoStore
 import app.updriver.ui.ScreenVm
 import androidx.compose.ui.tooling.preview.Preview
 import app.updriver.ui.preview.PreviewFrame
@@ -55,9 +57,9 @@ fun LoginScreen(vm: ScreenVm) {
     val demoExists by vm.demoExists.collectAsState()
     var registerMode by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("carlos.silva@email.com") }
+    var email by remember { mutableStateOf(DemoStore.DEMO_EMAIL) }
     var city by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("demo123") }
+    var password by remember { mutableStateOf(DemoStore.DEMO_PASS) }
     val error by vm.authError.collectAsState()
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -71,41 +73,41 @@ fun LoginScreen(vm: ScreenVm) {
                 contentAlignment = Alignment.Center
             ) { Icon(Icons.Filled.TrendingUp, null, tint = UpInk, modifier = Modifier.size(38.dp)) }
             Spacer(Modifier.height(18.dp))
-            Text("UpDriver", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.app_name), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
             Spacer(Modifier.height(6.dp))
             Text(
-                "Mais controle, mais lucro.",
+                stringResource(R.string.login_slogan),
                 fontSize = 16.sp, color = UpGreen, fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                "Km por GPS, custos diários e o lucro real de cada jornada.",
+                stringResource(R.string.login_subtitle),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
             Spacer(Modifier.height(26.dp))
             UpCard {
                 Text(
-                    if (registerMode) "Criar conta" else "Entrar",
+                    if (registerMode) stringResource(R.string.login_create) else stringResource(R.string.login_sign_in),
                     fontWeight = FontWeight.Bold, fontSize = 18.sp
                 )
                 Spacer(Modifier.height(14.dp))
                 if (registerMode) {
-                    UpField(name, { name = it }, "Nome", leadingIcon = Icons.Filled.Person)
+                    UpField(name, { name = it }, stringResource(R.string.common_name), leadingIcon = Icons.Filled.Person)
                     Spacer(Modifier.height(10.dp))
-                    UpField(city, { city = it }, "Cidade", placeholder = "São Paulo, SP", leadingIcon = Icons.Filled.Place)
+                    UpField(city, { city = it }, stringResource(R.string.common_city), placeholder = stringResource(R.string.login_city_hint), leadingIcon = Icons.Filled.Place)
                     Spacer(Modifier.height(10.dp))
                 }
-                UpField(email, { email = it }, "E-mail", keyboardType = KeyboardType.Email, leadingIcon = Icons.Filled.Email)
+                UpField(email, { email = it }, stringResource(R.string.common_email), keyboardType = KeyboardType.Email, leadingIcon = Icons.Filled.Email)
                 Spacer(Modifier.height(10.dp))
-                UpField(password, { password = it }, "Senha", keyboardType = KeyboardType.Password, leadingIcon = Icons.Filled.Lock, password = true)
+                UpField(password, { password = it }, stringResource(R.string.login_password), keyboardType = KeyboardType.Password, leadingIcon = Icons.Filled.Lock, password = true)
                 if (error != null) {
                     Spacer(Modifier.height(10.dp))
                     Text(error!!, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                 }
                 Spacer(Modifier.height(16.dp))
                 UpButton(
-                    if (registerMode) "Criar conta e entrar" else "Entrar",
+                    if (registerMode) stringResource(R.string.login_create_and_enter) else stringResource(R.string.login_sign_in),
                     onClick = {
                         if (registerMode) vm.register(name, email, city, password) else vm.login(email, password)
                     },
@@ -113,15 +115,15 @@ fun LoginScreen(vm: ScreenVm) {
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    if (registerMode) "Já tem conta? Entrar" else "Não tem conta? Criar agora",
+                    if (registerMode) stringResource(R.string.login_have_account) else stringResource(R.string.login_no_account),
                     color = MaterialTheme.colorScheme.primary,
                     fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
                         .clickable {
                             registerMode = !registerMode
                             if (registerMode) {
-                                if (email == "carlos.silva@email.com") email = ""
-                                if (password == "demo123") password = ""
+                                if (email == DemoStore.DEMO_EMAIL) email = ""
+                                if (password == DemoStore.DEMO_PASS) password = ""
                             }
                         }
                         .padding(6.dp),
@@ -129,19 +131,19 @@ fun LoginScreen(vm: ScreenVm) {
                 )
             }
             Spacer(Modifier.height(12.dp))
-            UpButton("Sincronizar de outro aparelho", { vm.navigate("sync") }, icon = Icons.Filled.Sync)
+            UpButton(stringResource(R.string.login_sync_other), { vm.navigate("sync") }, icon = Icons.Filled.Sync)
             Spacer(Modifier.height(14.dp))
             if (!registerMode && demoExists) {
                 GradientHero {
-                    Text("Conta de demonstração", color = UpInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(stringResource(R.string.login_demo_title), color = UpInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Spacer(Modifier.height(6.dp))
-                    Text("carlos.silva@email.com · senha demo123", color = UpInk.copy(alpha = 0.85f), fontSize = 13.sp)
+                    Text(stringResource(R.string.login_demo_creds, DemoStore.DEMO_EMAIL, DemoStore.DEMO_PASS), color = UpInk.copy(alpha = 0.85f), fontSize = 13.sp)
                     Spacer(Modifier.height(6.dp))
-                    Text("Dados de exemplo já carregados: turnos, custos e veículo.", color = UpInk.copy(alpha = 0.7f), fontSize = 12.sp)
+                    Text(stringResource(R.string.login_demo_data), color = UpInk.copy(alpha = 0.7f), fontSize = 12.sp)
                 }
             } else {
                 Text(
-                    "Contas novas começam sem dados: cadastre seu veículo e registre seus próprios turnos.",
+                    stringResource(R.string.login_new_account),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
