@@ -85,7 +85,7 @@ class ShiftEngine(
         scope.launch(dispatcher) {
             if (_state.value != null) return@launch
             val now = System.currentTimeMillis()
-            vehicle = repo.vehicleById(vehicleId)
+            vehicle = repo.vehicles.vehicleById(vehicleId)
             val shift = Shift(
                 userId = userId,
                 vehicleId = vehicleId,
@@ -93,7 +93,7 @@ class ShiftEngine(
                 startAt = now,
                 odoStart = odoStart
             )
-            val id = repo.insertShift(shift)
+            val id = repo.shifts.insertShift(shift)
             _state.value = ActiveState(
                 shiftId = id, userId = userId, vehicleId = vehicleId,
                 date = shift.date, startAt = now,
@@ -109,11 +109,11 @@ class ShiftEngine(
     fun resume() {
         scope.launch(dispatcher) {
             if (_state.value != null) return@launch
-            val open = repo.openShift() ?: return@launch
-            vehicle = repo.vehicleById(open.vehicleId)
-            val pts = repo.pointsForShift(open.id)
-            val rides = repo.ridesListForShift(open.id)
-            val linked = repo.expensesForShift(open.id)
+            val open = repo.shifts.openShift() ?: return@launch
+            vehicle = repo.vehicles.vehicleById(open.vehicleId)
+            val pts = repo.shifts.pointsForShift(open.id)
+            val rides = repo.shifts.ridesListForShift(open.id)
+            val linked = repo.costs.expensesForShift(open.id)
             _state.value = ActiveState(
                 shiftId = open.id, userId = open.userId, vehicleId = open.vehicleId,
                 date = open.date, startAt = open.startAt,
@@ -148,7 +148,7 @@ class ShiftEngine(
                 value = 0.0, km = 0.0, minutes = 0, at = System.currentTimeMillis(),
                 status = RideRules.BUSCANDO
             )
-            val id = repo.insertRide(ride)
+            val id = repo.shifts.insertRide(ride)
             val next = s.copy(rides = s.rides + ride.copy(id = id))
             _state.value = next
             flush(force = true)
@@ -187,7 +187,7 @@ class ShiftEngine(
             val s = _state.value ?: return@launch
             val current = s.rides.firstOrNull { it.id == rideId } ?: return@launch
             val updated = transform(current)
-            repo.updateRide(updated)
+            repo.shifts.updateRide(updated)
             val rides = s.rides.map { if (it.id == rideId) updated else it }
             _state.value = s.copy(
                 rides = rides, revenue = RideRules.revenueOf(rides),
@@ -200,7 +200,7 @@ class ShiftEngine(
     fun resyncRides() {
         scope.launch(dispatcher) {
             val s = _state.value ?: return@launch
-            val rides = repo.ridesListForShift(s.shiftId)
+            val rides = repo.shifts.ridesListForShift(s.shiftId)
             _state.value = s.copy(rides = rides, revenue = RideRules.revenueOf(rides))
             flush(force = true)
         }
@@ -209,13 +209,13 @@ class ShiftEngine(
     fun registerOffer(offerId: Long) {
         scope.launch(dispatcher) {
             val s = _state.value ?: return@launch
-            val found = repo.offerById(offerId) ?: return@launch
-            if (found.registeredRideId != null && repo.rideById(found.registeredRideId) != null) return@launch
+            val found = repo.offers.offerById(offerId) ?: return@launch
+            if (found.registeredRideId != null && repo.shifts.rideById(found.registeredRideId) != null) return@launch
             // Oferta capturada sem turno aberto entra no turno atual ao ser registrada.
-            val o = if (found.shiftId == 0L) found.copy(shiftId = s.shiftId).also { repo.attachOffer(it.id, s.shiftId) } else found
+            val o = if (found.shiftId == 0L) found.copy(shiftId = s.shiftId).also { repo.offers.attachOffer(it.id, s.shiftId) } else found
             val ride = OfferRules.rideFromOffer(o)
-            val id = repo.insertRide(ride)
-            repo.markOfferRegistered(o.id, id)
+            val id = repo.shifts.insertRide(ride)
+            repo.offers.markOfferRegistered(o.id, id)
             OfferShots.promote(o.id, id)
             val rides = (s.rides + ride.copy(id = id)).sortedBy { it.at }
             _state.value = s.copy(
@@ -229,7 +229,7 @@ class ShiftEngine(
     fun addShiftExpense(category: String, description: String, amount: Double, liters: Double? = null, pricePerLiter: Double? = null, station: String = "") {
         scope.launch(dispatcher) {
             val s = _state.value ?: return@launch
-            repo.insertExpense(
+            repo.costs.insertExpense(
                 app.updriver.data.Expense(
                     userId = s.userId,
                     date = LocalDate.now().toString(), category = category,
@@ -240,7 +240,7 @@ class ShiftEngine(
             if (category == "combustivel" && pricePerLiter != null && pricePerLiter > 0) {
                 vehicle?.let { v ->
                     val updated = v.copy(fuelPrice = pricePerLiter)
-                    repo.updateVehicle(updated)
+                    repo.vehicles.updateVehicle(updated)
                     vehicle = updated
                 }
             }
@@ -255,7 +255,7 @@ class ShiftEngine(
     fun resyncExpenses() {
         scope.launch(dispatcher) {
             val s = _state.value ?: return@launch
-            val linked = repo.expensesForShift(s.shiftId)
+            val linked = repo.costs.expensesForShift(s.shiftId)
             _state.value = s.copy(
                 fuelSpent = linked.filter { it.category == "combustivel" }.sumOf { it.amount },
                 otherSpent = linked.filter { it.category != "combustivel" }.sumOf { it.amount }
@@ -271,15 +271,15 @@ class ShiftEngine(
             ticker?.cancel()
             ticker = null
             val v = vehicle
-            repo.reconcileShiftCosts(s.date, s.userId)
-            val linked = repo.expensesForShift(s.shiftId)
+            repo.costs.reconcileShiftCosts(s.date, s.userId)
+            val linked = repo.costs.expensesForShift(s.shiftId)
             val fuelManual = linked.filter { it.category == "combustivel" }.sumOf { it.amount }
             val other = linked.filter { it.category != "combustivel" }.sumOf { it.amount }
             val fuel = if (fuelManual > 0) fuelManual
             else if (v != null) s.km / v.consumoKmL * v.fuelPrice
             else s.km / 12.5 * 6.29
-            val daysOff = repo.userById(s.userId)?.daysOffPerWeek ?: 0
-            val share = repo.costShareOf(s.vehicleId, s.userId)
+            val daysOff = repo.users.userById(s.userId)?.daysOffPerWeek ?: 0
+            val share = repo.vehicles.costShareOf(s.vehicleId, s.userId)
             val fixedDaily = v?.fixedDaily(daysOff, share) ?: 0.0
             val row = currentShiftRow(s).copy(
                 endAt = System.currentTimeMillis(),
@@ -290,11 +290,11 @@ class ShiftEngine(
                 odoEnd = odoEnd,
                 note = note
             )
-            repo.updateShift(row)
-            repo.purgeUnregisteredOffers()
+            repo.shifts.updateShift(row)
+            repo.offers.purgeUnregisteredOffers()
             if (v != null && odoEnd != null && odoEnd > v.odometer) {
                 val updated = v.copy(odometer = odoEnd)
-                repo.updateVehicle(updated)
+                repo.vehicles.updateVehicle(updated)
                 vehicle = updated
             }
             _state.value = null
@@ -363,11 +363,11 @@ class ShiftEngine(
     private suspend fun flush(force: Boolean) {
         val s = _state.value ?: return
         if (pendingPoints.isNotEmpty()) {
-            repo.insertPoints(pendingPoints.toList())
+            repo.shifts.insertPoints(pendingPoints.toList())
             pendingPoints.clear()
         }
         if (force || s.km != lastFlushKm) {
-            repo.updateShift(currentShiftRow(s))
+            repo.shifts.updateShift(currentShiftRow(s))
             lastFlushKm = s.km
         }
     }

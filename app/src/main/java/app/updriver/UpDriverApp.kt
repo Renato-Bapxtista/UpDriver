@@ -52,13 +52,13 @@ class UpDriverApp : Application() {
 
         appScope.launch {
             app.updriver.core.OfferShots.sweep()
-            repo.seedIfEmpty(prefs)
-            repo.repairImplausibleKm()
-            repo.mergeDuplicateOffers()
-            repo.reconcileAllCosts()
-            repo.actorGid = repo.userById(prefs.state.value.currentUserId)?.gid ?: ""
-            repo.stampLegacyJournal()
-            repo.baselineJournal(prefs.longMap("syncCursors").values.maxOrNull() ?: 0L)
+            repo.demo.seedIfEmpty(prefs)
+            repo.offers.repairImplausibleKm()
+            repo.offers.mergeDuplicateOffers()
+            repo.costs.reconcileAllCosts()
+            repo.actorGid = repo.users.userById(prefs.state.value.currentUserId)?.gid ?: ""
+            repo.journal.stampLegacyJournal()
+            repo.journal.baselineJournal(prefs.longMap("syncCursors").values.maxOrNull() ?: 0L)
             engine.resume()
         }
     }

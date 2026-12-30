@@ -2,6 +2,8 @@ package app.updriver.data
 
 import java.security.MessageDigest
 import java.security.SecureRandom
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
@@ -26,6 +28,14 @@ object Auth {
     }.getOrDefault("PBKDF2WithHmacSHA1")
 
     private val defaultLabel: String = if (defaultAlgo.endsWith("SHA256")) "sha256" else "sha1"
+
+    // PBKDF2 custa centenas de milissegundos. viewModelScope herda a main thread, então quem
+    // chama de tela usa estas variantes: o cálculo vai para Dispatchers.Default e a UI não congela.
+    suspend fun hashAsync(password: String, salt: String): String =
+        withContext(Dispatchers.Default) { hash(password, salt) }
+
+    suspend fun verifyAsync(password: String, salt: String, stored: String): Boolean =
+        withContext(Dispatchers.Default) { verify(password, salt, stored) }
 
     fun newSalt(): String {
         val bytes = ByteArray(SALT_BYTES)

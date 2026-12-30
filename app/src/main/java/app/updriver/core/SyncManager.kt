@@ -150,10 +150,10 @@ class SyncManager(
                                 val from = call.request.queryParameters["device"] ?: ""
                                 val requested = call.request.queryParameters["since"]?.toLongOrNull() ?: 0L
                                 // Primeira página do sync: reenvia o que o peer pode ter rejeitado antes.
-                                if (requested <= (prefs.longMap("syncCursors")[from] ?: 0L)) repo.baselineJournal(requested)
-                                val maxId = repo.maxJournalId()
+                                if (requested <= (prefs.longMap("syncCursors")[from] ?: 0L)) repo.journal.baselineJournal(requested)
+                                val maxId = repo.sync.maxJournalId()
                                 val since = minOf(requested, maxId)
-                                val (pageMax, changes) = repo.changesPage(since, false, PAGE)
+                                val (pageMax, changes) = repo.sync.changesPage(since, false, PAGE)
                                 val body = JSONObject()
                                     .put("maxId", maxId)
                                     .put("pageMax", pageMax)
@@ -177,14 +177,14 @@ class SyncManager(
                                 for (table in APPLY_ORDER) {
                                     for (i in 0 until changes.length()) {
                                         val c = changes.getJSONObject(i)
-                                        if (c.getString("table") == table && repo.applyRemoteChange(c)) applied++
+                                        if (c.getString("table") == table && repo.sync.applyRemoteChange(c)) applied++
                                     }
                                 }
                                 val cursors = prefs.longMap("syncCursors").toMutableMap()
                                 cursors[from] = j.getLong("maxId")
                                 prefs.putLongMap("syncCursors", cursors)
                                 call.respondText(
-                                    JSONObject().put("applied", applied).put("maxId", repo.maxJournalId()).toString(),
+                                    JSONObject().put("applied", applied).put("maxId", repo.sync.maxJournalId()).toString(),
                                     ContentType.Application.Json
                                 )
                             } catch (e: Exception) {
@@ -199,7 +199,7 @@ class SyncManager(
                             try {
                                 val gid = call.request.queryParameters["shiftGid"] ?: ""
                                 call.respondText(
-                                    JSONObject().put("points", repo.routeJson(gid)).toString(),
+                                    JSONObject().put("points", repo.shifts.routeJson(gid)).toString(),
                                     ContentType.Application.Json
                                 )
                             } catch (e: Exception) {
@@ -213,7 +213,7 @@ class SyncManager(
                             if (!guard(call)) return@post
                             try {
                                 val j = JSONObject(call.receiveText())
-                                val ok = repo.replaceRoute(j.getString("shiftGid"), pointsFrom(j.getJSONArray("points")))
+                                val ok = repo.shifts.replaceRoute(j.getString("shiftGid"), pointsFrom(j.getJSONArray("points")))
                                 call.respondText(JSONObject().put("replaced", ok).toString(), ContentType.Application.Json)
                             } catch (e: Exception) {
                                 call.respondText(
@@ -416,7 +416,7 @@ class SyncManager(
                             if (table == "shifts" && c.getString("op") != "delete" && c.getString("device") != prefs.deviceId) {
                                 routeShifts.add(c.getString("gid"))
                             }
-                            if (repo.applyRemoteChange(c)) applied++
+                            if (repo.sync.applyRemoteChange(c)) applied++
                         }
                     }
                     val pageMax = j.getLong("pageMax")
@@ -429,7 +429,7 @@ class SyncManager(
                     val r = client.get("$base/route?shiftGid=$gid") { header("X-Up-Key", key) }
                     if (r.status == HttpStatusCode.Unauthorized) error("Código de pareamento incorreto")
                     if (r.status != HttpStatusCode.OK) error(serverError(r.bodyAsText(), r.status.value))
-                    repo.replaceRoute(gid, pointsFrom(JSONObject(r.bodyAsText()).getJSONArray("points")))
+                    repo.shifts.replaceRoute(gid, pointsFrom(JSONObject(r.bodyAsText()).getJSONArray("points")))
                     _status.value = "Sync com ${peer.name}: recebendo rotas…"
                 }
                 var pushSince = j.getLong("sinceYou")
@@ -437,7 +437,7 @@ class SyncManager(
                 var after = j.getLong("maxId")
                 val pushedShifts = prefs.stringMap("pendingRoutes").keys.toMutableSet()
                 while (true) {
-                    val (pageMax, list) = repo.changesPage(pushSince, true, PAGE)
+                    val (pageMax, list) = repo.sync.changesPage(pushSince, true, PAGE)
                     for (c in list) {
                         if (c.getString("table") == "shifts" && c.getString("op") != "delete") pushedShifts.add(c.getString("gid"))
                     }
@@ -461,7 +461,7 @@ class SyncManager(
                 }
                 prefs.putStringMap("pendingRoutes", pushedShifts.associateWith { "1" })
                 for (gid in pushedShifts) {
-                    val body = JSONObject().put("shiftGid", gid).put("points", repo.routeJson(gid))
+                    val body = JSONObject().put("shiftGid", gid).put("points", repo.shifts.routeJson(gid))
                     val r = client.post("$base/route") {
                         header("X-Up-Key", key)
                         contentType(ContentType.Application.Json)

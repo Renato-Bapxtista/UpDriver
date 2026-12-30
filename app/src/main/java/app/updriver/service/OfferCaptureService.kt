@@ -216,7 +216,7 @@ class OfferCaptureService : AccessibilityService() {
                 if (offerLike(all)) scheduleMissRetry(plat)
             }
             if (d != null) {
-                val id = (application as UpDriverApp).repo.captureOffer(d, at)
+                val id = (application as UpDriverApp).repo.offers.captureOffer(d, at)
                 if (id != null) {
                     // Toda oferta lida por nós também merece print: o frame alimenta o OCR mas
                     // anexa na linha já criada, sem arriscar duplicata.
@@ -323,10 +323,10 @@ class OfferCaptureService : AccessibilityService() {
             val shot = if (draft != null || (offerLike(texts) && (target == null || showsFare(repo, target, texts)))) png else null
             if (target != null) {
                 // Frame pedido para uma oferta já listada: anexa o print e só o que o OCR viu a mais.
-                repo.attachOfferShot(target, shot, draft)
+                repo.offers.attachOfferShot(target, shot, draft)
                 if (draft != null) onCaptured(draft, target, plat)
             } else if (draft != null) {
-                val id = repo.captureOffer(draft, at, shot)
+                val id = repo.offers.captureOffer(draft, at, shot)
                 if (id != null) onCaptured(draft, id, plat)
             }
             Log.i(TAG, "shot offer=${target ?: 0} saved=${shot != null}")
@@ -334,7 +334,7 @@ class OfferCaptureService : AccessibilityService() {
     }
 
     private suspend fun showsFare(repo: app.updriver.data.Repo, offerId: Long, texts: List<String>): Boolean {
-        val value = repo.offerById(offerId)?.value ?: return false
+        val value = repo.offers.offerById(offerId)?.value ?: return false
         if (value <= 0.0) return false
         val money = Regex("""R\$\s*(\d[\d.,]*)""")
         return texts.any { t ->
@@ -355,14 +355,14 @@ class OfferCaptureService : AccessibilityService() {
             lastOverlayId = id
             val app = application as UpDriverApp
             val userId = app.prefs.state.value.currentUserId
-            val vehicle = app.repo.vehicleById(app.prefs.state.value.currentVehicleId)
-            val shifts = app.repo.shiftsFor(userId).first()
-            val daysOff = app.repo.userById(userId)?.daysOffPerWeek ?: 0
-            val basis = GainRules.basis(vehicle, shifts, daysOffPerWeek = daysOff, costShare = app.repo.costShareOf(vehicle?.id ?: 0L, userId))
+            val vehicle = app.repo.vehicles.vehicleById(app.prefs.state.value.currentVehicleId)
+            val shifts = app.repo.shifts.shiftsFor(userId).first()
+            val daysOff = app.repo.users.userById(userId)?.daysOffPerWeek ?: 0
+            val basis = GainRules.basis(vehicle, shifts, daysOffPerWeek = daysOff, costShare = app.repo.vehicles.costShareOf(vehicle?.id ?: 0L, userId))
             val gain = GainRules.gain(d.value, d.kmPickup, d.kmTrip, d.minPickup, d.minTrip, basis)
             val p = app.prefs.state.value
             val margin = GainMargin(p.marginPerKm, p.marginPerHour, p.marginGreatHour, p.marginRelaxKm)
-            OfferOverlay.show(this, d.value, gain.perKm, gain.perHour, gain.profit, GainRules.accept(gain, margin), app.repo.openShift() == null)
+            OfferOverlay.show(this, d.value, gain.perKm, gain.perHour, gain.profit, GainRules.accept(gain, margin), app.repo.shifts.openShift() == null)
         } else {
             OfferOverlay.refresh()
         }

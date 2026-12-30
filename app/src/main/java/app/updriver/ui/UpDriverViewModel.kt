@@ -10,6 +10,7 @@ import app.updriver.core.CostRules
 import app.updriver.core.GainBasis
 import app.updriver.core.GainMargin
 import app.updriver.core.GainRules
+import app.updriver.data.DemoStore
 import app.updriver.data.Expense
 import app.updriver.data.Maintenance
 import app.updriver.data.PrefsState
@@ -52,7 +53,7 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
             else {
                 engine.resyncExpenses()
                 engine.resyncRides()
-                viewModelScope.launch { _demoExists.value = repo.userByGid(Repo.DEMO_USER_GID) != null }
+                viewModelScope.launch { _demoExists.value = repo.users.userByGid(DemoStore.DEMO_USER_GID) != null }
                 toast("Sync concluído: ${r.applied} recebidas, ${r.sent} enviadas")
             }
         }
@@ -61,16 +62,16 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
     private val userIdFlow = prefs.map { it.currentUserId }
 
     override val user: StateFlow<User?> =
-        userIdFlow.flatMapLatest { repo.userFlow(it) }
+        userIdFlow.flatMapLatest { repo.users.userFlow(it) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     override val vehicles: StateFlow<List<Vehicle>> =
-        userIdFlow.flatMapLatest { repo.vehiclesFor(it) }
+        userIdFlow.flatMapLatest { repo.vehicles.vehiclesFor(it) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     override val vehicle: StateFlow<Vehicle?> =
         combine(vehicles, prefs.map { it.currentVehicleId }) { list, selected ->
             list.firstOrNull { it.id == selected } ?: list.firstOrNull()
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
-    private val linked = vehicle.flatMapLatest { v -> if (v == null) flowOf(emptyList()) else repo.driversFor(v.id) }
+    private val linked = vehicle.flatMapLatest { v -> if (v == null) flowOf(emptyList()) else repo.vehicles.driversFor(v.id) }
     override val drivers: StateFlow<List<User>> =
         linked.map { list -> list.map { it.user } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -79,12 +80,12 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     override val shifts: StateFlow<List<Shift>> =
-        userIdFlow.flatMapLatest { repo.shiftsFor(it) }
+        userIdFlow.flatMapLatest { repo.shifts.shiftsFor(it) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     override val offers: StateFlow<List<app.updriver.data.Offer>> =
         active.flatMapLatest { a ->
-            if (a == null) repo.offersFlow(0L)
-            else combine(repo.offersFlow(a.shiftId), repo.offersFlow(0L)) { s, o -> (s + o).sortedByDescending { it.at } }
+            if (a == null) repo.offers.offersFlow(0L)
+            else combine(repo.offers.offersFlow(a.shiftId), repo.offers.offersFlow(0L)) { s, o -> (s + o).sortedByDescending { it.at } }
         }
             // Registrada como viagem, a oferta sai da lista: fica só no turno, com o print dela.
             .map { list -> list.filter { it.registeredRideId == null } }
@@ -98,10 +99,10 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
         prefs.map { GainMargin(it.marginPerKm, it.marginPerHour, it.marginGreatHour, it.marginRelaxKm) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), GainMargin())
     override val expenses: StateFlow<List<Expense>> =
-        userIdFlow.flatMapLatest { repo.expensesFor(it) }
+        userIdFlow.flatMapLatest { repo.costs.expensesFor(it) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     override val maintenance: StateFlow<List<Maintenance>> =
-        vehicle.flatMapLatest { v -> if (v == null) flowOf(emptyList()) else repo.maintenanceFor(v.id) }
+        vehicle.flatMapLatest { v -> if (v == null) flowOf(emptyList()) else repo.costs.maintenanceFor(v.id) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _route = MutableStateFlow(if (prefs.value.currentUserId != 0L) "dashboard" else "login")
@@ -117,7 +118,7 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
     override val snack = _snack.asSharedFlow()
 
     init {
-        viewModelScope.launch { _demoExists.value = repo.userByGid(Repo.DEMO_USER_GID) != null }
+        viewModelScope.launch { _demoExists.value = repo.users.userByGid(DemoStore.DEMO_USER_GID) != null }
         viewModelScope.launch {
             engine.events.collect { _snack.emit(Snack(it)) }
         }
@@ -127,8 +128,8 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
         _route.value = r
     }
 
-    override fun pointsFlow(shiftId: Long) = repo.pointsFlow(shiftId)
-    override fun ridesFlow(shiftId: Long) = repo.ridesFlow(shiftId)
+    override fun pointsFlow(shiftId: Long) = repo.shifts.pointsFlow(shiftId)
+    override fun ridesFlow(shiftId: Long) = repo.shifts.ridesFlow(shiftId)
 
     override fun toast(msg: String) {
         viewModelScope.launch { _snack.emit(Snack(msg)) }
@@ -144,7 +145,7 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
             return
         }
         viewModelScope.launch {
-            val u = repo.authenticate(email, password)
+            val u = repo.users.authenticate(email, password)
             if (u == null) {
                 _authError.value = "E-mail ou senha inválidos."
             } else {
@@ -163,7 +164,7 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
             return
         }
         viewModelScope.launch {
-            val u = repo.createUser(name, email, city.ifBlank { "São Paulo, SP" }, "", password)
+            val u = repo.users.createUser(name, email, city.ifBlank { "São Paulo, SP" }, "", password)
             if (u == null) {
                 _authError.value = "Este e-mail já está cadastrado."
             } else {
@@ -173,8 +174,8 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
     }
 
     private suspend fun enterAccount(userId: Long) {
-        repo.actorGid = repo.userById(userId)?.gid ?: ""
-        val firstVehicle = repo.vehiclesListFor(userId).firstOrNull()?.id ?: 0
+        repo.actorGid = repo.users.userById(userId)?.gid ?: ""
+        val firstVehicle = repo.vehicles.vehiclesListFor(userId).firstOrNull()?.id ?: 0
         app.prefs.update { it.copy(currentUserId = userId, currentVehicleId = firstVehicle) }
         _authError.value = null
         navigate("dashboard")
@@ -238,7 +239,7 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
 
     override fun deleteOffer(id: Long) {
         viewModelScope.launch {
-            repo.deleteOffer(id)
+            repo.offers.deleteOffer(id)
             toast("Oferta excluída")
         }
     }
@@ -246,7 +247,7 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
 
     override fun editRide(r: Ride) {
         viewModelScope.launch {
-            val cid = repo.updateRide(r)
+            val cid = repo.shifts.updateRide(r)
             if (active.value?.shiftId == r.shiftId) engine.resyncRides()
             _snack.emit(Snack("Viagem atualizada", "Desfazer") { undo(cid) })
         }
@@ -254,8 +255,8 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
 
     override fun deleteRide(id: Long) {
         viewModelScope.launch {
-            val r = repo.rideById(id) ?: return@launch
-            val cid = repo.deleteRide(id)
+            val r = repo.shifts.rideById(id) ?: return@launch
+            val cid = repo.shifts.deleteRide(id)
             if (active.value?.shiftId == r.shiftId) engine.resyncRides()
             _snack.emit(Snack("Viagem excluída", "Desfazer") { undo(cid) })
         }
@@ -278,8 +279,8 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
 
     override fun deleteShift(id: Long) {
         viewModelScope.launch {
-            val s = repo.shiftById(id) ?: return@launch
-            val cid = repo.deleteShiftCascade(id)
+            val s = repo.shifts.shiftById(id) ?: return@launch
+            val cid = repo.shifts.deleteShiftCascade(id)
             _snack.emit(
                 Snack("Turno de ${Fmt.dateShort(s.date)} excluído", "Desfazer") { undo(cid) }
             )
@@ -289,11 +290,11 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
     override fun addExpense(date: String, category: String, description: String, amount: Double, shiftId: Long?, liters: Double?, pricePerLiter: Double?, station: String, parcelas: Int) {
         viewModelScope.launch {
             val cid = if (parcelas > 1) {
-                repo.insertExpenses(
+                repo.costs.insertExpenses(
                     CostRules.installments(prefs.value.currentUserId, date, category, description, amount, parcelas)
                 )
             } else {
-                repo.insertExpense(
+                repo.costs.insertExpense(
                     Expense(
                         userId = prefs.value.currentUserId, date = date, category = category,
                         description = description, amount = amount, shiftId = shiftId,
@@ -302,9 +303,9 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
                 )
             }
             if (parcelas == 1 && category == "combustivel" && pricePerLiter != null && pricePerLiter > 0) {
-                vehicle.value?.let { v -> repo.updateVehicle(v.copy(fuelPrice = pricePerLiter)) }
+                vehicle.value?.let { v -> repo.vehicles.updateVehicle(v.copy(fuelPrice = pricePerLiter)) }
             }
-            repo.reconcileShiftCosts(date, prefs.value.currentUserId)
+            repo.costs.reconcileShiftCosts(date, prefs.value.currentUserId)
             engine.resyncExpenses()
             _snack.emit(
                 Snack(
@@ -318,10 +319,10 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
 
     override fun updateExpense(e: Expense) {
         viewModelScope.launch {
-            val oldDate = repo.expenseById(e.id)?.date
-            val cid = repo.updateExpense(e)
-            repo.reconcileShiftCosts(e.date, e.userId)
-            if (oldDate != null && oldDate != e.date) repo.reconcileShiftCosts(oldDate, e.userId)
+            val oldDate = repo.costs.expenseById(e.id)?.date
+            val cid = repo.costs.updateExpense(e)
+            repo.costs.reconcileShiftCosts(e.date, e.userId)
+            if (oldDate != null && oldDate != e.date) repo.costs.reconcileShiftCosts(oldDate, e.userId)
             engine.resyncExpenses()
             _snack.emit(Snack("Custo atualizado", "Desfazer") { undo(cid) })
         }
@@ -329,9 +330,9 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
 
     override fun deleteExpense(id: Long) {
         viewModelScope.launch {
-            val e = repo.expenseById(id) ?: return@launch
-            val cid = repo.deleteExpense(id)
-            repo.reconcileShiftCosts(e.date, e.userId)
+            val e = repo.costs.expenseById(id) ?: return@launch
+            val cid = repo.costs.deleteExpense(id)
+            repo.costs.reconcileShiftCosts(e.date, e.userId)
             engine.resyncExpenses()
             _snack.emit(Snack("Custo excluído", "Desfazer") { undo(cid) })
         }
@@ -344,21 +345,21 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
             return
         }
         viewModelScope.launch {
-            val cid = repo.insertMaintenance(Maintenance(vehicleId = v.id, title = title, dueKm = dueKm, dueDate = dueDate))
+            val cid = repo.costs.insertMaintenance(Maintenance(vehicleId = v.id, title = title, dueKm = dueKm, dueDate = dueDate))
             _snack.emit(Snack("Manutenção adicionada", "Desfazer") { undo(cid) })
         }
     }
 
     override fun toggleMaintenance(m: Maintenance) {
         viewModelScope.launch {
-            val cid = repo.updateMaintenance(m.copy(done = !m.done))
+            val cid = repo.costs.updateMaintenance(m.copy(done = !m.done))
             _snack.emit(Snack("Manutenção atualizada", "Desfazer") { undo(cid) })
         }
     }
 
     override fun deleteMaintenance(id: Long) {
         viewModelScope.launch {
-            val cid = repo.deleteMaintenance(id)
+            val cid = repo.costs.deleteMaintenance(id)
             _snack.emit(Snack("Manutenção excluída", "Desfazer") { undo(cid) })
         }
     }
@@ -369,7 +370,7 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
 
     override fun addVehicle(model: String, year: Int, plate: String, fuelType: String, consumoKmL: Double, fuelPrice: Double, odometer: Double, insuranceMonthly: Double, financingMonthly: Double, docsYearly: Double, otherMonthly: Double) {
         viewModelScope.launch {
-            val (id, cid) = repo.createVehicle(
+            val (id, cid) = repo.vehicles.createVehicle(
                 Vehicle(
                     model = model, year = year, plate = plate, fuelType = fuelType,
                     consumoKmL = consumoKmL, fuelPrice = fuelPrice, odometer = odometer,
@@ -385,7 +386,7 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
 
     override fun updateVehicle(v: Vehicle) {
         viewModelScope.launch {
-            val cid = repo.updateVehicle(v)
+            val cid = repo.vehicles.updateVehicle(v)
             _snack.emit(Snack("Veículo atualizado", "Desfazer") { undo(cid) })
         }
     }
@@ -397,17 +398,17 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
             return
         }
         viewModelScope.launch {
-            val u = repo.userByEmail(email)
+            val u = repo.users.userByEmail(email)
             if (u == null) {
                 _snack.emit(Snack("Nenhum usuário encontrado com este e-mail"))
                 return@launch
             }
-            val cid = repo.linkDriver(v.id, u.id, percent)
+            val cid = repo.vehicles.linkDriver(v.id, u.id, percent)
             if (cid == null) {
                 _snack.emit(Snack("${u.name} já tem acesso a este veículo"))
             } else {
                 // Compartilhar mexe na fatia do dono: os turnos já fechados dele são recalculados.
-                repo.reconcileAllCosts()
+                repo.costs.reconcileAllCosts()
                 _snack.emit(Snack("Veículo compartilhado com ${u.name}", "Desfazer") { undo(cid) })
             }
         }
@@ -420,8 +421,8 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
             return
         }
         viewModelScope.launch {
-            val cid = repo.unlinkDriver(v.id, userId)
-            repo.reconcileAllCosts()
+            val cid = repo.vehicles.unlinkDriver(v.id, userId)
+            repo.costs.reconcileAllCosts()
             _snack.emit(Snack("Acesso ao veículo removido", "Desfazer") { undo(cid) })
         }
     }
@@ -433,8 +434,8 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
             return
         }
         viewModelScope.launch {
-            repo.setCostShares(v.id, shares)
-            repo.reconcileAllCosts()
+            repo.vehicles.setCostShares(v.id, shares)
+            repo.costs.reconcileAllCosts()
             _snack.emit(Snack("Divisão do custo fixo atualizada"))
         }
     }
@@ -442,13 +443,13 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
     private fun isVehicleOwner(): Boolean = vehicle.value?.ownerUserId == prefs.value.currentUserId
 
     override val history: StateFlow<List<app.updriver.data.ChangeLog>> =
-        repo.historyFlow().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        repo.undo.historyFlow().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    override fun canUndo(e: app.updriver.data.ChangeLog): Boolean = repo.undoable(e)
+    override fun canUndo(e: app.updriver.data.ChangeLog): Boolean = repo.undo.undoable(e)
 
     override fun undo(changeId: Long) {
         viewModelScope.launch {
-            val ok = repo.undo(changeId)
+            val ok = repo.undo.undo(changeId)
             if (ok) {
                 engine.resyncExpenses()
                 engine.resyncRides()
@@ -463,11 +464,11 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
         viewModelScope.launch {
             val u = user.value ?: return@launch
             val normalized = email.trim().lowercase()
-            if (normalized != u.email && repo.userByEmail(normalized) != null) {
+            if (normalized != u.email && repo.users.userByEmail(normalized) != null) {
                 _snack.emit(Snack("Este e-mail já está em uso por outra conta"))
                 return@launch
             }
-            repo.updateUser(u.copy(name = name.trim(), email = normalized, city = city.trim(), phone = phone.trim()))
+            repo.users.updateUser(u.copy(name = name.trim(), email = normalized, city = city.trim(), phone = phone.trim()))
             _snack.emit(Snack("Perfil atualizado"))
         }
     }
@@ -475,8 +476,8 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
     override fun setDaysOffPerWeek(days: Int) {
         viewModelScope.launch {
             val u = user.value ?: return@launch
-            repo.updateUser(u.copy(daysOffPerWeek = days.coerceIn(0, 6)))
-            repo.reconcileAllCosts()
+            repo.users.updateUser(u.copy(daysOffPerWeek = days.coerceIn(0, 6)))
+            repo.costs.reconcileAllCosts()
             _snack.emit(Snack("Folgas atualizadas"))
         }
     }
@@ -485,7 +486,7 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
     override fun setGoal(v: Double) {
         viewModelScope.launch {
             val u = user.value ?: return@launch
-            repo.updateUser(u.copy(goalDaily = v))
+            repo.users.updateUser(u.copy(goalDaily = v))
         }
     }
     override fun setNotifications(on: Boolean) = app.prefs.update { it.copy(notifications = on) }
@@ -501,7 +502,7 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
 
     override fun exportBackup(uri: android.net.Uri) {
         viewModelScope.launch {
-            val ok = repo.exportJson(app, uri)
+            val ok = repo.backup.exportJson(app, uri)
             _snack.emit(Snack(if (ok) "Backup exportado com sucesso" else "Falha ao exportar backup"))
         }
     }
@@ -512,7 +513,7 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
             return
         }
         viewModelScope.launch {
-            val ok = repo.importJson(app, uri, app.prefs)
+            val ok = repo.backup.importJson(app, uri, app.prefs)
             _snack.emit(Snack(if (ok) "Backup restaurado" else "Arquivo de backup inválido"))
         }
     }
@@ -523,7 +524,7 @@ class UpDriverViewModel(private val app: UpDriverApp) : ViewModel(), ScreenVm {
             return
         }
         viewModelScope.launch {
-            repo.resetDemo(app.prefs)
+            repo.demo.resetDemo(app.prefs)
             _snack.emit(Snack("Dados de demonstração restaurados"))
         }
     }
